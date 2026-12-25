@@ -508,3 +508,176 @@ def seed_portfolio_catalog() -> dict[str, int]:
                 counts["settings_created"] += 1
 
     return counts
+
+
+def seed_demo_portfolio() -> dict[str, int]:
+    """Idempotently populate demo showcase posts backed by bundled static artwork.
+
+    Only inserts demo projects when the portfolio table has no active published
+    projects yet, so real admin-created posts are never overwritten or cluttered.
+    """
+    from app.models import utc_now
+    from app.models.portfolio import (
+        PortfolioCategory,
+        PortfolioMedia,
+        PortfolioProject,
+        PortfolioTranslation,
+    )
+
+    counts = {"projects_created": 0}
+
+    with db_transaction() as session:
+        existing_published = (
+            session.query(PortfolioProject)
+            .filter(
+                PortfolioProject.deleted_at.is_(None),
+                PortfolioProject.is_published.is_(True),
+            )
+            .count()
+        )
+        if existing_published > 0:
+            return counts
+
+        categories = {
+            cat.slug: cat
+            for cat in session.query(PortfolioCategory)
+            .filter(PortfolioCategory.deleted_at.is_(None))
+            .all()
+        }
+        banner_cat = categories.get("banner-designs")
+        graphic_cat = categories.get("graphic-designs") or banner_cat
+        if banner_cat is None:
+            return counts
+
+        demo_items = (
+            (
+                "bailgada-sharyat-poster",
+                banner_cat,
+                "banner",
+                "static/images/bail-hero.jpg",
+                True,
+                1,
+                "Bailgada Sharyat Championship Poster",
+                "High-energy digital poster crafted for Bailgada Sharyat promotions and social feeds.",
+                "बैलगाडा शर्यत चॅम्पियनशिप पोस्टर",
+                "बैलगाडा शर्यतीच्या प्रचारासाठी आणि सोशल मीडियासाठी तयार केलेले दमदार डिजिटल पोस्टर.",
+            ),
+            (
+                "bailgada-race-highlight-banner",
+                banner_cat,
+                "banner",
+                "static/images/bailgada.jpg",
+                True,
+                2,
+                "Bailgada Sharyat Digital Banner",
+                "Bold Marathi typography and action visuals designed for WhatsApp and Instagram sharing.",
+                "बैलगाडा शर्यत डिजिटल बॅनर",
+                "WhatsApp आणि Instagram साठी आकर्षक मराठी टायपोग्राफीसह तयार केलेले शर्यत बॅनर.",
+            ),
+            (
+                "khandoba-devotional-banner",
+                banner_cat,
+                "banner",
+                "static/images/khandoba.jpg",
+                True,
+                3,
+                "Shri Khandoba Devotional Banner",
+                "Festive devotional digital artwork created for temple events and social media wishes.",
+                "श्री खंडोबा देवस्थान डिजिटल बॅनर",
+                "उत्सव व देवस्थान कार्यक्रमांसाठी आणि सोशल मीडिया शुभेच्छांसाठी आकर्षक डिजिटल डिझाइन.",
+            ),
+            (
+                "tuljabhavani-festival-poster",
+                graphic_cat,
+                "general",
+                "static/images/tuljabhavani.jpg",
+                True,
+                4,
+                "Shri Tuljabhavani Festive Artwork",
+                "Vibrant devotional graphic design tailored for Navratri and cultural celebrations.",
+                "श्री तुळजाभवानी उत्सव ग्राफिक डिझाइन",
+                "नवरात्र आणि सांस्कृतिक उत्सवांसाठी तयार केलेली आकर्षक व दर्जेदार डिजिटल कलाकृती.",
+            ),
+            (
+                "swami-samarth-digital-design",
+                graphic_cat,
+                "general",
+                "static/images/swami_samarth.png",
+                False,
+                5,
+                "Shri Swami Samarth Digital Graphic",
+                "Serene devotional digital portrait graphic formatted for mobile status and social posts.",
+                "श्री स्वामी समर्थ डिजिटल ग्राफिक",
+                "मोबाईल स्टेटस आणि सोशल मीडिया पोस्टसाठी तयार केलेले भक्तीमय डिजिटल ग्राफिक.",
+            ),
+            (
+                "samarth-graphics-brand-showcase",
+                graphic_cat,
+                "general",
+                "static/images/samarth.jpg",
+                False,
+                6,
+                "Samarth Graphics Brand Poster",
+                "Official creative studio brand poster showcasing our digital banner and video services.",
+                "समर्थ ग्राफिक्स ब्रँड पोस्टर",
+                "आमच्या डिजिटल बॅनर आणि व्हिडिओ सेवांची ओळख करून देणारे अधिकृत ब्रँड पोस्टर.",
+            ),
+        )
+
+        now = utc_now()
+        for (
+            slug,
+            category,
+            domain,
+            image_path,
+            is_featured,
+            order,
+            title_en,
+            desc_en,
+            title_mr,
+            desc_mr,
+        ) in demo_items:
+            if session.query(PortfolioProject).filter_by(slug=slug).first():
+                continue
+            project = PortfolioProject(
+                category_id=category.id,
+                slug=slug,
+                portfolio_domain=domain,
+                is_featured=is_featured,
+                is_published=True,
+                published_at=now,
+                display_order=order,
+            )
+            session.add(project)
+            session.flush()
+            session.add(
+                PortfolioTranslation(
+                    project_id=project.id,
+                    language_code="en",
+                    title=title_en,
+                    short_description=desc_en,
+                    description=desc_en,
+                )
+            )
+            session.add(
+                PortfolioTranslation(
+                    project_id=project.id,
+                    language_code="mr",
+                    title=title_mr,
+                    short_description=desc_mr,
+                    description=desc_mr,
+                )
+            )
+            session.add(
+                PortfolioMedia(
+                    project_id=project.id,
+                    image_path=image_path,
+                    alt_text_en=title_en,
+                    alt_text_mr=title_mr,
+                    display_order=1,
+                    is_cover=True,
+                )
+            )
+            counts["projects_created"] += 1
+
+    return counts
