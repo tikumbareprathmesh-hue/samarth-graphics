@@ -75,7 +75,7 @@ def test_videos_pagination_shows_numbered_pages_without_duplicates(tmp_path: Pat
 
     first_page = client.get("/en/videos/").get_data(as_text=True)
     next_link = re.search(
-        r'<a class="pagination__control" href="([^"]+)">\s*<span aria-hidden="true">&rarr;',
+        r'<a class="pagination__control" href="([^"]+)">\s*<span class="pagination__control-label">Next</span><span aria-hidden="true">&rarr;',
         first_page,
     )
     assert next_link is not None

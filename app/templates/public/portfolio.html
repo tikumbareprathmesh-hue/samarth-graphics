@@ -69,16 +69,16 @@ video_player %}
             <article class="project-card">
                 {% if project.video_url or project.external_embed_url or project.is_video_post %}
                 {{ video_player(
-                    video_url=project.video_url,
-                    video_mime_type=project.video_mime_type,
-                    external_embed_url=project.external_embed_url,
-                    title=project.title,
-                    poster_url=project.video_poster_url or (project.cover_media.url if project.cover_media else none),
-                    thumb_url=project.video_thumb_url or (project.cover_media.thumb_url if project.cover_media else none),
-                    watch_label=t('videos.watch_video'),
-                    unavailable_title=t('videos.unavailable_title'),
-                    unavailable_body=t('videos.unavailable_body'),
-                    extra_player_class='project-card__img'
+                video_url=project.video_url,
+                video_mime_type=project.video_mime_type,
+                external_embed_url=project.external_embed_url,
+                title=project.title,
+                poster_url=project.video_poster_url or (project.cover_media.url if project.cover_media else none),
+                thumb_url=project.video_thumb_url or (project.cover_media.thumb_url if project.cover_media else none),
+                watch_label=t('videos.watch_video'),
+                unavailable_title=t('videos.unavailable_title'),
+                unavailable_body=t('videos.unavailable_body'),
+                extra_player_class='project-card__img'
                 ) }}
                 {% elif project.cover_media %}
                 <div class="project-card__media">
@@ -148,7 +148,8 @@ video_player %}
         search_query,
         t('actions.previous'),
         t('actions.next'),
-        t('nav.pagination_label')
+        t('nav.pagination_label'),
+        active_domain=active_domain
         ) }}
         {% else %}
         {{ empty_state(

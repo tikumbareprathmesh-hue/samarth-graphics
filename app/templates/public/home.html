@@ -58,8 +58,8 @@ proj.cover_media.alt or proj.title, 'pos': 'center'}) %}
     about_cards.items | length < 3 %} {% set _=about_cards.items.append({'url': url_for('static',
     filename='images/bail-hero.jpg' ), 'alt' : site_brand_name, 'pos' : '24% 35%' }) %} {% endif %} {% block title %}{{
     t('home.page_title') }}{% endblock %} {% block meta_description %}{{ t('home.meta_description') }}{% endblock %} {%
-    block body_class %}site-home{% endblock %} {% block content %} {# 1. ASYMMETRIC EDITORIAL HERO SECTION #} <section
-    id="hero" class="home-hero">
+    block body_class %}site-home{% endblock %} {% block content %} {# 1. ASYMMETRIC EDITORIAL HERO SECTION #}
+    <section id="hero" class="home-hero">
     <div class="home-hero__media" aria-hidden="false">
         <img class="home-hero__photo"
             src="{{ hero_cms.media_url if hero_cms and hero_cms.media_url else url_for('static', filename='images/bail-hero.jpg') }}"
