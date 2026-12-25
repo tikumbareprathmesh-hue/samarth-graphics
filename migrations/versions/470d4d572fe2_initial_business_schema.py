@@ -413,7 +413,7 @@ def upgrade():
         batch_op.create_index(batch_op.f('ix_portfolio_media_created_at'), ['created_at'], unique=False)
         batch_op.create_index(batch_op.f('ix_portfolio_media_display_order'), ['display_order'], unique=False)
         batch_op.create_index(batch_op.f('ix_portfolio_media_project_id'), ['project_id'], unique=False)
-        batch_op.create_index('uq_portfolio_media_single_cover', ['project_id'], unique=True, sqlite_where=sa.text('is_cover = 1'))
+        batch_op.create_index('uq_portfolio_media_single_cover', ['project_id'], unique=True, sqlite_where=sa.text('is_cover = 1'), postgresql_where=sa.text('is_cover = true'))
 
     op.create_table('portfolio_translations',
     sa.Column('id', sa.Integer(), nullable=False),
@@ -542,7 +542,7 @@ def downgrade():
 
     op.drop_table('portfolio_translations')
     with op.batch_alter_table('portfolio_media', schema=None) as batch_op:
-        batch_op.drop_index('uq_portfolio_media_single_cover', sqlite_where=sa.text('is_cover = 1'))
+        batch_op.drop_index('uq_portfolio_media_single_cover', sqlite_where=sa.text('is_cover = 1'), postgresql_where=sa.text('is_cover = true'))
         batch_op.drop_index(batch_op.f('ix_portfolio_media_project_id'))
         batch_op.drop_index(batch_op.f('ix_portfolio_media_display_order'))
         batch_op.drop_index(batch_op.f('ix_portfolio_media_created_at'))

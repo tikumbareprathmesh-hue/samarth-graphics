@@ -23,7 +23,7 @@ services:
       - key: SESSION_COOKIE_SAMESITE
         value: Lax
       - key: DATABASE_URL
-        value: sqlite:///instance/samarth.db
+        sync: false
       - key: UPLOAD_FOLDER
         value: uploads
       - key: LOG_DIR
