@@ -1,15 +1,12 @@
-# Render Blueprint for Samarth Graphics (Flask + SQLite + Persistent Disk)
-# Docs: https://render.com/docs/blueprint-spec
+# Render Blueprint for Samarth Graphics (Free Tier - no card required)
+# NOTE: On Render Free, local SQLite and uploads reset on restart/redeploy.
+# Upgrade to Starter + Persistent Disk (or connect PostgreSQL + cloud storage) for permanent data.
 services:
   - type: web
     name: samarth-graphics
     runtime: docker
-    plan: starter
+    plan: free
     healthCheckPath: /health
-    disk:
-      name: samarth-data
-      mountPath: /var/data
-      sizeGB: 5
     envVars:
       - key: FLASK_APP
         value: run.py
@@ -26,11 +23,11 @@ services:
       - key: SESSION_COOKIE_SAMESITE
         value: Lax
       - key: DATABASE_URL
-        value: sqlite:////var/data/samarth.db
+        value: sqlite:///instance/samarth.db
       - key: UPLOAD_FOLDER
-        value: /var/data/uploads
+        value: uploads
       - key: LOG_DIR
-        value: /var/data/logs
+        value: instance/logs
       - key: LOG_LEVEL
         value: INFO
       - key: MAX_CONTENT_LENGTH
