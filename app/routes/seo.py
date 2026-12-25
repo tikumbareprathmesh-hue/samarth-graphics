@@ -27,3 +27,12 @@ def robots_txt() -> Response:
     resp.headers["Content-Type"] = "text/plain; charset=utf-8"
     resp.headers["Cache-Control"] = "public, max-age=3600"
     return resp
+
+
+@seo_bp.get("/google49d795adbb62f537.html")
+def google_site_verification() -> Response:
+    """Serve Google Search Console HTML file verification."""
+    body = "google-site-verification: google49d795adbb62f537.html"
+    resp = Response(body, status=200, mimetype="text/html")
+    resp.headers["Content-Type"] = "text/html; charset=utf-8"
+    return resp
