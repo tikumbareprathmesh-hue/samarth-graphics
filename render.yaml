@@ -1,0 +1,39 @@
+# Render Blueprint for Samarth Graphics (Flask + SQLite + Persistent Disk)
+# Docs: https://render.com/docs/blueprint-spec
+services:
+  - type: web
+    name: samarth-graphics
+    runtime: docker
+    plan: starter
+    healthCheckPath: /health
+    disk:
+      name: samarth-data
+      mountPath: /var/data
+      sizeGB: 5
+    envVars:
+      - key: FLASK_APP
+        value: run.py
+      - key: FLASK_ENV
+        value: production
+      - key: FLASK_DEBUG
+        value: "0"
+      - key: SECRET_KEY
+        generateValue: true
+      - key: SESSION_COOKIE_SECURE
+        value: "true"
+      - key: SESSION_COOKIE_HTTPONLY
+        value: "true"
+      - key: SESSION_COOKIE_SAMESITE
+        value: Lax
+      - key: DATABASE_URL
+        value: sqlite:////var/data/samarth.db
+      - key: UPLOAD_FOLDER
+        value: /var/data/uploads
+      - key: LOG_DIR
+        value: /var/data/logs
+      - key: LOG_LEVEL
+        value: INFO
+      - key: MAX_CONTENT_LENGTH
+        value: "167772160"
+      - key: SHOWCASE_VIDEO_MAX_BYTES
+        value: "157286400"
