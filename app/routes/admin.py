@@ -354,8 +354,14 @@ def dashboard():
             ),
             "likes": int(like_count),
             "thumb_url": (
-                resolve_public_thumbnail_url(popular_by_id[project_id].cover_media.image_path)
-                or resolve_public_media_url(popular_by_id[project_id].cover_media.image_path)
+                resolve_public_thumbnail_url(
+                    popular_by_id[project_id].cover_media.image_path,
+                    cloudinary_url=popular_by_id[project_id].cover_media.cloudinary_url,
+                )
+                or resolve_public_media_url(
+                    popular_by_id[project_id].cover_media.image_path,
+                    cloudinary_url=popular_by_id[project_id].cover_media.cloudinary_url,
+                )
                 if popular_by_id[project_id].cover_media
                 else None
             ),
@@ -372,8 +378,14 @@ def dashboard():
                 else project.slug
             ),
             "thumb_url": (
-                resolve_public_thumbnail_url(project.cover_media.image_path)
-                or resolve_public_media_url(project.cover_media.image_path)
+                resolve_public_thumbnail_url(
+                    project.cover_media.image_path,
+                    cloudinary_url=project.cover_media.cloudinary_url,
+                )
+                or resolve_public_media_url(
+                    project.cover_media.image_path,
+                    cloudinary_url=project.cover_media.cloudinary_url,
+                )
                 if project.cover_media
                 else None
             ),

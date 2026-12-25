@@ -28,7 +28,7 @@ from app.forms.admin_phase10_forms import (
     PageSeoPairForm,
 )
 from app.models.activity import ActivityLog
-from app.models.content import MEDIA_ASSET_CATEGORIES, SEO_PAGE_KEYS
+from app.models.content import MEDIA_ASSET_CATEGORIES, SEO_PAGE_KEYS, MediaAsset
 from app.services.auth_service import (
     admin_login_required,
     get_current_admin,
@@ -77,6 +77,19 @@ from app.services.site_config_service import (
     update_brand_asset_assignments,
     update_general_business_settings,
 )
+
+
+def _resolve_brand_preview_url(asset_key: str | None) -> str | None:
+    if not asset_key:
+        return None
+    asset = (
+        db.session.query(MediaAsset.asset_key, MediaAsset.cloudinary_url)
+        .filter(MediaAsset.asset_key == asset_key, MediaAsset.deleted_at.is_(None))
+        .first()
+    )
+    return resolve_public_media_url(
+        asset_key, cloudinary_url=(asset[1] if asset else None)
+    )
 
 
 def _deny_permission(admin, perm: str):
@@ -311,11 +324,11 @@ def register_admin_phase10_routes(admin_bp: Blueprint) -> None:
                 "admin/phase10/brand_assets.html",
                 form=form,
                 bundle=bundle,
-                logo_url=resolve_public_media_url(bundle["logo_path"]),
-                logo_dark_url=resolve_public_media_url(bundle["logo_dark_path"]),
-                favicon_url=resolve_public_media_url(bundle["favicon_path"]),
-                og_url=resolve_public_media_url(bundle["default_og_image_path"]),
-                owner_photo_url=resolve_public_media_url(bundle["owner_photo_path"]),
+                logo_url=_resolve_brand_preview_url(bundle["logo_path"]),
+                logo_dark_url=_resolve_brand_preview_url(bundle["logo_dark_path"]),
+                favicon_url=_resolve_brand_preview_url(bundle["favicon_path"]),
+                og_url=_resolve_brand_preview_url(bundle["default_og_image_path"]),
+                owner_photo_url=_resolve_brand_preview_url(bundle["owner_photo_path"]),
             )
 
         if form.validate_on_submit():
@@ -377,11 +390,11 @@ def register_admin_phase10_routes(admin_bp: Blueprint) -> None:
                 "admin/phase10/brand_assets.html",
                 form=form,
                 bundle=bundle,
-                logo_url=resolve_public_media_url(bundle["logo_path"]),
-                logo_dark_url=resolve_public_media_url(bundle["logo_dark_path"]),
-                favicon_url=resolve_public_media_url(bundle["favicon_path"]),
-                og_url=resolve_public_media_url(bundle["default_og_image_path"]),
-                owner_photo_url=resolve_public_media_url(bundle["owner_photo_path"]),
+                logo_url=_resolve_brand_preview_url(bundle["logo_path"]),
+                logo_dark_url=_resolve_brand_preview_url(bundle["logo_dark_path"]),
+                favicon_url=_resolve_brand_preview_url(bundle["favicon_path"]),
+                og_url=_resolve_brand_preview_url(bundle["default_og_image_path"]),
+                owner_photo_url=_resolve_brand_preview_url(bundle["owner_photo_path"]),
             ),
             400,
         )
@@ -853,7 +866,9 @@ def register_admin_phase10_routes(admin_bp: Blueprint) -> None:
                 render_template(
                     "admin/phase10/media_detail.html",
                     asset=asset,
-                    public_url=resolve_public_media_url(asset.asset_key),
+                    public_url=resolve_public_media_url(
+                        asset.asset_key, cloudinary_url=asset.cloudinary_url
+                    ),
                     dependencies=deps,
                     meta_form=meta_form,
                     replace_form=replace_form,
@@ -938,7 +953,9 @@ def register_admin_phase10_routes(admin_bp: Blueprint) -> None:
                 render_template(
                     "admin/phase10/media_detail.html",
                     asset=asset,
-                    public_url=resolve_public_media_url(asset.asset_key),
+                    public_url=resolve_public_media_url(
+                        asset.asset_key, cloudinary_url=asset.cloudinary_url
+                    ),
                     dependencies=deps,
                     meta_form=MediaMetadataForm(obj=asset),
                     replace_form=MediaReplaceForm(),

@@ -65,6 +65,8 @@ class MediaAsset(TimestampMixin, SoftDeleteMixin, db.Model):
     asset_key: Mapped[str] = mapped_column(
         String(255), unique=True, nullable=False, index=True
     )
+    cloudinary_url: Mapped[str | None] = mapped_column(String(500), nullable=True)
+    cloudinary_public_id: Mapped[str | None] = mapped_column(String(255), nullable=True)
     category: Mapped[str] = mapped_column(
         String(30), default="cms", nullable=False, index=True
     )

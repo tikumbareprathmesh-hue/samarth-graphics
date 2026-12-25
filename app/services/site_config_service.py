@@ -709,14 +709,38 @@ def get_public_business_profile(lang: str) -> dict[str, Any]:
             except ValueError:
                 quick_links = []
 
-        logo_url = resolve_public_media_url(raw.get("logo_path")) or "/static/images/samarth.jpg"
-        logo_dark_url = resolve_public_media_url(raw.get("logo_dark_path")) or logo_url
-        favicon_url = resolve_public_media_url(raw.get("favicon_path")) or logo_url
-        og_image_url = (
-            resolve_public_media_url(raw.get("default_og_image_path"))
-            or "/static/images/samarth.jpg"
-        )
-        owner_photo_url = resolve_public_media_url(raw.get("owner_photo_path"))
+        brand_keys = [
+            raw[k]
+            for k in (
+                "logo_path",
+                "logo_dark_path",
+                "favicon_path",
+                "default_og_image_path",
+                "owner_photo_path",
+            )
+            if raw.get(k)
+        ]
+        cld_by_key: dict[str, str | None] = {}
+        if brand_keys:
+            asset_rows = (
+                db.session.query(MediaAsset.asset_key, MediaAsset.cloudinary_url)
+                .filter(
+                    MediaAsset.asset_key.in_(brand_keys),
+                    MediaAsset.deleted_at.is_(None),
+                )
+                .all()
+            )
+            cld_by_key = {key: url for key, url in asset_rows}
+
+        def _brand_url(slot: str, default: str | None = None) -> str | None:
+            key = raw.get(slot)
+            return resolve_public_media_url(key, cloudinary_url=cld_by_key.get(key) if key else None) or default
+
+        logo_url = _brand_url("logo_path", "/static/images/samarth.jpg")
+        logo_dark_url = _brand_url("logo_dark_path", logo_url)
+        favicon_url = _brand_url("favicon_path", logo_url)
+        og_image_url = _brand_url("default_og_image_path", "/static/images/samarth.jpg")
+        owner_photo_url = _brand_url("owner_photo_path")
 
         return {
             "business_name": raw.get("business_name"),
@@ -762,7 +786,22 @@ def get_public_business_profile(lang: str) -> dict[str, Any]:
 
     try:
         return get_cached(f"public_business_{active_lang}", _compute)
-    except Exception:
+    except Exception as exc:
+        from sqlalchemy.exc import SQLAlchemyError
+
+        if isinstance(exc, SQLAlchemyError):
+            try:
+                db.session.rollback()
+            except SQLAlchemyError:
+                pass
+        try:
+            current_app.logger.error(
+                "Business profile query failed for lang=%s: %s",
+                active_lang,
+                exc.__class__.__name__,
+            )
+        except RuntimeError:
+            pass
         return {
             "business_name": None,
             "registered_business_name": None,

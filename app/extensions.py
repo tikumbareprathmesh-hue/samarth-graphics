@@ -18,6 +18,10 @@ if TYPE_CHECKING:
 
 logger = logging.getLogger(__name__)
 
+
+class DatabaseUnavailableError(RuntimeError):
+    """Raised when a required database query fails due to connectivity or SQL errors."""
+
 # Explicit constraint naming conventions ensure Alembic batch migrations
 # work reliably on SQLite without anonymous constraint failures.
 NAMING_CONVENTION: dict[str, str] = {

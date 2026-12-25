@@ -675,9 +675,19 @@ def format_cms_section_view(
     meta = snapshot_lang.get("meta") or {}
     title = (snapshot_lang.get("title") or "").strip() or None
     body = (snapshot_lang.get("body") or "").strip() or None
-    media_url = resolve_public_media_url(media_asset.asset_key) if media_asset else None
+    media_url = (
+        resolve_public_media_url(
+            media_asset.asset_key, cloudinary_url=media_asset.cloudinary_url
+        )
+        if media_asset
+        else None
+    )
     thumb_url = (
-        resolve_public_thumbnail_url(media_asset.asset_key) if media_asset else None
+        resolve_public_thumbnail_url(
+            media_asset.asset_key, cloudinary_url=media_asset.cloudinary_url
+        )
+        if media_asset
+        else None
     )
     media_alt = media_asset.get_alt_text(lang) if media_asset else ""
     media_caption = (
@@ -755,7 +765,24 @@ def get_published_page_sections(page_key: str, lang: str) -> dict[str, dict[str,
 
     try:
         return get_cached(f"cms_{clean_page}_{active_lang}", _compute)
-    except Exception:
+    except Exception as exc:
+        from flask import current_app
+        from sqlalchemy.exc import SQLAlchemyError
+
+        if isinstance(exc, SQLAlchemyError):
+            try:
+                db.session.rollback()
+            except SQLAlchemyError:
+                pass
+        try:
+            current_app.logger.error(
+                "CMS sections query failed for page=%s lang=%s: %s",
+                clean_page,
+                active_lang,
+                exc.__class__.__name__,
+            )
+        except RuntimeError:
+            pass
         return {}
 
 

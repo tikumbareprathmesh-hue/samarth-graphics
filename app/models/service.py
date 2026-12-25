@@ -146,6 +146,8 @@ class Service(TimestampMixin, SoftDeleteMixin, db.Model):
     )
     estimated_turnaround: Mapped[str | None] = mapped_column(String(120), nullable=True)
     image_path: Mapped[str | None] = mapped_column(String(500), nullable=True)
+    cloudinary_url: Mapped[str | None] = mapped_column(String(500), nullable=True)
+    cloudinary_public_id: Mapped[str | None] = mapped_column(String(255), nullable=True)
     image_alt_en: Mapped[str | None] = mapped_column(String(255), nullable=True)
     image_alt_mr: Mapped[str | None] = mapped_column(String(255), nullable=True)
     starting_price: Mapped[Decimal | None] = mapped_column(

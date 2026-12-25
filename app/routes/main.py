@@ -262,7 +262,28 @@ def switch_language(lang_code: str):
 
 @main_bp.get("/health")
 def health():
-    """Report application availability and database connectivity safely."""
+    """Lightweight liveness check for Render (no DB wake-up penalty by default).
+
+    Pass `?db=1` or call `/health/db` to actively probe PostgreSQL connectivity.
+    """
+    if request.args.get("db") in {"1", "true", "yes"}:
+        db_ok, db_state = check_database_health()
+        status_code = 200 if db_ok else 503
+        return (
+            jsonify(
+                {
+                    "status": "ok" if db_ok else "degraded",
+                    "database": db_state,
+                }
+            ),
+            status_code,
+        )
+    return jsonify({"status": "ok"}), 200
+
+
+@main_bp.get("/health/db")
+def health_db():
+    """Readiness check that verifies Neon PostgreSQL connectivity safely."""
     db_ok, db_state = check_database_health()
     status_code = 200 if db_ok else 503
     return (

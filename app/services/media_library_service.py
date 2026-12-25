@@ -217,6 +217,8 @@ def upload_media_asset(
         with db_transaction() as session:
             asset = MediaAsset(
                 asset_key=saved.image_path,
+                cloudinary_url=saved.cloudinary_url,
+                cloudinary_public_id=saved.cloudinary_public_id,
                 category=clean_cat,
                 bucket=bucket,
                 original_filename=saved.original_filename[:255],
@@ -333,9 +335,12 @@ def replace_media_asset_file(
         raise MediaValidationError("file", str(exc)) from exc
 
     old_key = asset.asset_key
+    old_public_id = asset.cloudinary_public_id
     try:
         with db_transaction() as session:
             asset.asset_key = saved.image_path
+            asset.cloudinary_url = saved.cloudinary_url
+            asset.cloudinary_public_id = saved.cloudinary_public_id
             asset.original_filename = saved.original_filename[:255]
             asset.stored_filename = saved.stored_filename
             asset.mime_type = saved.mime_type
@@ -364,6 +369,8 @@ def replace_media_asset_file(
             )
             for svc in svc_rows:
                 svc.image_path = saved.image_path
+                svc.cloudinary_url = saved.cloudinary_url
+                svc.cloudinary_public_id = saved.cloudinary_public_id
 
             port_rows = (
                 session.query(PortfolioMedia)
@@ -372,6 +379,8 @@ def replace_media_asset_file(
             )
             for pm in port_rows:
                 pm.image_path = saved.image_path
+                pm.cloudinary_url = saved.cloudinary_url
+                pm.cloudinary_public_id = saved.cloudinary_public_id
 
             _audit(
                 admin=admin,
@@ -382,7 +391,7 @@ def replace_media_asset_file(
                 client_ip=client_ip,
                 user_agent=user_agent,
             )
-        delete_catalog_image_if_unreferenced(old_key)
+        delete_catalog_image_if_unreferenced(old_key, cloudinary_public_id=old_public_id)
         invalidate_public_cache()
         return asset
     except Exception:
@@ -403,6 +412,7 @@ def delete_media_asset(
         raise MediaInUseError(deps)
 
     key_to_remove = asset.asset_key
+    public_id_to_remove = asset.cloudinary_public_id
     asset_id = asset.id
     orig_name = asset.original_filename
     with db_transaction() as session:
@@ -417,7 +427,9 @@ def delete_media_asset(
             client_ip=client_ip,
             user_agent=user_agent,
         )
-    delete_catalog_image_if_unreferenced(key_to_remove)
+    delete_catalog_image_if_unreferenced(
+        key_to_remove, cloudinary_public_id=public_id_to_remove
+    )
     invalidate_public_cache()
 
 
@@ -472,9 +484,15 @@ def list_media_assets_admin(
         presented.append(
             {
                 "asset": item,
-                "url": resolve_public_media_url(item.asset_key),
-                "thumb_url": resolve_public_thumbnail_url(item.asset_key)
-                or resolve_public_media_url(item.asset_key),
+                "url": resolve_public_media_url(
+                    item.asset_key, cloudinary_url=item.cloudinary_url
+                ),
+                "thumb_url": resolve_public_thumbnail_url(
+                    item.asset_key, cloudinary_url=item.cloudinary_url
+                )
+                or resolve_public_media_url(
+                    item.asset_key, cloudinary_url=item.cloudinary_url
+                ),
                 "dependencies": deps,
                 "in_use": bool(deps),
             }
@@ -506,8 +524,12 @@ def list_selectable_media_assets(
             "id": row.id,
             "asset_key": row.asset_key,
             "label": f"{row.original_filename} ({row.category}, {row.width}x{row.height})",
-            "url": resolve_public_media_url(row.asset_key),
-            "thumb_url": resolve_public_thumbnail_url(row.asset_key),
+            "url": resolve_public_media_url(
+                row.asset_key, cloudinary_url=row.cloudinary_url
+            ),
+            "thumb_url": resolve_public_thumbnail_url(
+                row.asset_key, cloudinary_url=row.cloudinary_url
+            ),
             "category": row.category,
         }
         for row in rows

@@ -162,6 +162,8 @@ class PortfolioProject(TimestampMixin, SoftDeleteMixin, db.Model):
     event_name: Mapped[str | None] = mapped_column(String(160), nullable=True)
     event_location: Mapped[str | None] = mapped_column(String(160), nullable=True)
     video_media_path: Mapped[str | None] = mapped_column(String(500), nullable=True)
+    video_cloudinary_url: Mapped[str | None] = mapped_column(String(500), nullable=True)
+    video_cloudinary_public_id: Mapped[str | None] = mapped_column(String(255), nullable=True)
     external_embed_url: Mapped[str | None] = mapped_column(String(500), nullable=True)
     client_showcase_consent: Mapped[bool] = mapped_column(
         Boolean, default=False, server_default=text("0"), nullable=False
@@ -317,6 +319,7 @@ class PortfolioMedia(TimestampMixin, db.Model):
             "project_id",
             unique=True,
             sqlite_where=text("is_cover = 1"),
+            postgresql_where=text("is_cover = true"),
         ),
     )
 
@@ -327,6 +330,8 @@ class PortfolioMedia(TimestampMixin, db.Model):
         index=True,
     )
     image_path: Mapped[str] = mapped_column(String(500), nullable=False)
+    cloudinary_url: Mapped[str | None] = mapped_column(String(500), nullable=True)
+    cloudinary_public_id: Mapped[str | None] = mapped_column(String(255), nullable=True)
     alt_text_en: Mapped[str | None] = mapped_column(String(255), nullable=True)
     alt_text_mr: Mapped[str | None] = mapped_column(String(255), nullable=True)
     width: Mapped[int | None] = mapped_column(Integer, nullable=True)

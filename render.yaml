@@ -1,12 +1,17 @@
-# Render Blueprint for Samarth Graphics (Free Tier - no card required)
-# NOTE: On Render Free, local SQLite and uploads reset on restart/redeploy.
-# Upgrade to Starter + Persistent Disk (or connect PostgreSQL + cloud storage) for permanent data.
+# Render Blueprint for Samarth Graphics
+# Architecture: Flask (Docker) + Neon PostgreSQL + Cloudinary Media Storage
+#
+# NOTE ABOUT RENDER FREE SLEEP:
+# Render Free web services automatically spin down after ~15 minutes of inactivity.
+# Code changes cannot disable Render Free's automatic sleep.
+# To eliminate cold starts completely, upgrade the Render plan to `starter` (always-on).
 services:
   - type: web
     name: samarth-graphics
     runtime: docker
     plan: free
     healthCheckPath: /health
+    preDeployCommand: flask db upgrade
     envVars:
       - key: FLASK_APP
         value: run.py
@@ -22,10 +27,24 @@ services:
         value: "true"
       - key: SESSION_COOKIE_SAMESITE
         value: Lax
+      # Required: Neon PostgreSQL connection string (postgresql://...?sslmode=require)
       - key: DATABASE_URL
         sync: false
+      # Required: Cloudinary credentials for persistent banner images and MP4 videos
+      - key: CLOUDINARY_CLOUD_NAME
+        sync: false
+      - key: CLOUDINARY_API_KEY
+        sync: false
+      - key: CLOUDINARY_API_SECRET
+        sync: false
+      - key: CLOUDINARY_FOLDER
+        value: samarth-graphics
+      - key: REQUIRE_CLOUDINARY_IN_PRODUCTION
+        value: "true"
       - key: UPLOAD_FOLDER
         value: uploads
+      - key: LOG_TO_FILE
+        value: "false"
       - key: LOG_DIR
         value: instance/logs
       - key: LOG_LEVEL
@@ -34,13 +53,11 @@ services:
         value: "167772160"
       - key: SHOWCASE_VIDEO_MAX_BYTES
         value: "157286400"
-      - key: AWS_ENDPOINT_URL_S3
-        sync: false
-      - key: AWS_ACCESS_KEY_ID
-        sync: false
-      - key: AWS_SECRET_ACCESS_KEY
-        sync: false
-      - key: AWS_REGION
-        sync: false
-      - key: NEON_STORAGE_BUCKET
-        value: uploads
+      - key: DB_POOL_RECYCLE_SECONDS
+        value: "280"
+      - key: DB_POOL_SIZE
+        value: "5"
+      - key: DB_MAX_OVERFLOW
+        value: "5"
+      - key: DB_CONNECT_TIMEOUT_SECONDS
+        value: "10"

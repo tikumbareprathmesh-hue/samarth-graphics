@@ -17,12 +17,20 @@ _CONTROL_CHARS_RE = re.compile(r"[\x00-\x08\x0b\x0c\x0e-\x1f\x7f]")
 
 
 def check_database_health() -> tuple[bool, str]:
-    """Verify database connectivity with a minimal read-only query."""
+    """Verify database connectivity with a minimal read-only query.
+
+    Safely rolls back the session on transient failures so PostgreSQL
+    connections are never left in an aborted transaction state.
+    """
     try:
         db.session.execute(text("SELECT 1"))
         return True, "connected"
-    except SQLAlchemyError:
-        current_app.logger.error("Database health check failed.")
+    except SQLAlchemyError as exc:
+        try:
+            db.session.rollback()
+        except SQLAlchemyError:
+            pass
+        current_app.logger.error("Database health check failed: %s", exc.__class__.__name__)
         return False, "unavailable"
 
 

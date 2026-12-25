@@ -257,6 +257,8 @@ def test_production_mode_renders_bilingual_routes_and_csp_cleanly(monkeypatch, t
         config_overrides={
             "SQLALCHEMY_DATABASE_URI": "sqlite:///:memory:",
             "UPLOAD_FOLDER": str(tmp_path / "uploads"),
+            "ALLOW_SQLITE_IN_PRODUCTION": True,
+            "REQUIRE_CLOUDINARY_IN_PRODUCTION": False,
         },
     )
     prod_client = prod_app.test_client()

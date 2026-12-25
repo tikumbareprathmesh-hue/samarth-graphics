@@ -687,6 +687,10 @@ def create_service(
                 pricing_mode=clean_pricing,
                 estimated_turnaround=_clean_optional_text(estimated_turnaround, max_length=120),
                 image_path=saved_image.image_path if saved_image else None,
+                cloudinary_url=saved_image.cloudinary_url if saved_image else None,
+                cloudinary_public_id=(
+                    saved_image.cloudinary_public_id if saved_image else None
+                ),
                 image_alt_en=_clean_optional_text(image_alt_en, max_length=255),
                 image_alt_mr=_clean_optional_text(image_alt_mr, max_length=255),
                 starting_price=parsed_price,
@@ -788,6 +792,7 @@ def update_service(
         new_image = save_validated_catalog_image(image_file, bucket="services")
 
     old_image_path = service.image_path
+    old_cloudinary_public_id = service.cloudinary_public_id
     old_category_id = service.category_id
     was_active = bool(service.is_active)
 
@@ -809,8 +814,12 @@ def update_service(
 
             if new_image is not None:
                 service.image_path = new_image.image_path
+                service.cloudinary_url = new_image.cloudinary_url
+                service.cloudinary_public_id = new_image.cloudinary_public_id
             elif remove_image:
                 service.image_path = None
+                service.cloudinary_url = None
+                service.cloudinary_public_id = None
 
             _sync_translations(service, ServiceTranslation, en_payload, mr_payload)
 
@@ -857,8 +866,14 @@ def update_service(
         raise
 
     # Only unlink superseded file AFTER DB commit has succeeded cleanly
-    if old_image_path and (new_image is not None or remove_image) and old_image_path != service.image_path:
-        delete_catalog_image_if_unreferenced(old_image_path)
+    if (
+        (old_image_path or old_cloudinary_public_id)
+        and (new_image is not None or remove_image)
+        and old_image_path != service.image_path
+    ):
+        delete_catalog_image_if_unreferenced(
+            old_image_path, cloudinary_public_id=old_cloudinary_public_id
+        )
 
     return service
 
@@ -1175,12 +1190,14 @@ def list_portfolio_projects_admin(
         query = query.filter(
             or_(
                 PortfolioProject.video_media_path.isnot(None),
+                PortfolioProject.video_cloudinary_url.isnot(None),
                 PortfolioProject.external_embed_url.isnot(None),
             )
         )
     elif media_filter == "photo":
         query = query.filter(
             PortfolioProject.video_media_path.is_(None),
+            PortfolioProject.video_cloudinary_url.is_(None),
             PortfolioProject.external_embed_url.is_(None),
             PortfolioProject.media_items.any(),
         )
@@ -1339,6 +1356,10 @@ def create_portfolio_project(
                 if auto_thumb is not None:
                     saved_images.append(auto_thumb)
                     cover_index = 0
+            # Remove temporary local video copy once Cloudinary upload & thumbnailing finish
+            from app.services.media_service import remove_local_video_if_cloud_backed
+
+            remove_local_video_if_cloud_backed(saved_video)
 
         with db_transaction():
             try:
@@ -1352,6 +1373,12 @@ def create_portfolio_project(
                     event_name=_clean_optional_text(event_name, max_length=160),
                     event_location=_clean_optional_text(event_location, max_length=160),
                     video_media_path=(saved_video.video_media_path if saved_video else None),
+                    video_cloudinary_url=(
+                        saved_video.cloudinary_url if saved_video else None
+                    ),
+                    video_cloudinary_public_id=(
+                        saved_video.cloudinary_public_id if saved_video else None
+                    ),
                     external_embed_url=_clean_optional_text(external_embed_url, max_length=500),
                     client_showcase_consent=bool(client_showcase_consent),
                     client_name=_clean_optional_text(client_name, max_length=140),
@@ -1372,6 +1399,8 @@ def create_portfolio_project(
                     PortfolioMedia(
                         project_id=project.id,
                         image_path=item.image_path,
+                        cloudinary_url=item.cloudinary_url,
+                        cloudinary_public_id=item.cloudinary_public_id,
                         alt_text_en=en_payload["title"][:255] if en_payload["title"] else None,
                         alt_text_mr=(
                             mr_payload["title"][:255]
@@ -1405,6 +1434,12 @@ def create_portfolio_project(
     except Exception:
         cleanup_catalog_images(saved_images)
         if saved_video is not None:
+            if saved_video.cloudinary_public_id:
+                from app.services.cloudinary_storage import delete_from_cloudinary
+
+                delete_from_cloudinary(
+                    saved_video.cloudinary_public_id, resource_type="video"
+                )
             try:
                 if saved_video.absolute_path.is_file():
                     saved_video.absolute_path.unlink()
@@ -1498,8 +1533,12 @@ def update_portfolio_project(
             )
 
             auto_thumb = extract_and_save_video_thumbnail(new_video.absolute_path)
+        from app.services.media_service import remove_local_video_if_cloud_backed
+
+        remove_local_video_if_cloud_backed(new_video)
 
     old_video_path = project.video_media_path
+    old_video_public_id = project.video_cloudinary_public_id
     was_published = bool(project.is_published)
     try:
         with db_transaction():
@@ -1520,13 +1559,19 @@ def update_portfolio_project(
                 raise CatalogValidationError("external_embed_url", str(exc)) from exc
             if new_video is not None:
                 project.video_media_path = new_video.video_media_path
+                project.video_cloudinary_url = new_video.cloudinary_url
+                project.video_cloudinary_public_id = new_video.cloudinary_public_id
             elif remove_video:
                 project.video_media_path = None
+                project.video_cloudinary_url = None
+                project.video_cloudinary_public_id = None
             if auto_thumb is not None and not project.media_items:
                 db.session.add(
                     PortfolioMedia(
                         project_id=project.id,
                         image_path=auto_thumb.image_path,
+                        cloudinary_url=auto_thumb.cloudinary_url,
+                        cloudinary_public_id=auto_thumb.cloudinary_public_id,
                         alt_text_en=en_payload["title"][:255] if en_payload["title"] else None,
                         alt_text_mr=(
                             mr_payload["title"][:255]
@@ -1592,6 +1637,12 @@ def update_portfolio_project(
         if auto_thumb is not None:
             cleanup_catalog_images([auto_thumb])
         if new_video is not None:
+            if new_video.cloudinary_public_id:
+                from app.services.cloudinary_storage import delete_from_cloudinary
+
+                delete_from_cloudinary(
+                    new_video.cloudinary_public_id, resource_type="video"
+                )
             try:
                 if new_video.absolute_path.is_file():
                     new_video.absolute_path.unlink()
@@ -1600,11 +1651,13 @@ def update_portfolio_project(
         raise
 
     if (
-        old_video_path
+        (old_video_path or old_video_public_id)
         and (new_video is not None or remove_video)
         and old_video_path != project.video_media_path
     ):
-        delete_showcase_video_if_unreferenced(old_video_path)
+        delete_showcase_video_if_unreferenced(
+            old_video_path, cloudinary_public_id=old_video_public_id
+        )
 
     return project
 
@@ -1727,6 +1780,8 @@ def add_project_media_batch(
                 media = PortfolioMedia(
                     project_id=project.id,
                     image_path=item.image_path,
+                    cloudinary_url=item.cloudinary_url,
+                    cloudinary_public_id=item.cloudinary_public_id,
                     alt_text_en=clean_alt_en,
                     alt_text_mr=clean_alt_mr,
                     width=item.width,
@@ -1776,6 +1831,7 @@ def update_project_media_item(
         new_image = save_validated_catalog_image(replacement_file, bucket="portfolio")
 
     old_path = media.image_path
+    old_public_id = media.cloudinary_public_id
     try:
         with db_transaction():
             if is_cover and not media.is_cover:
@@ -1792,6 +1848,8 @@ def update_project_media_item(
             media.display_order = int(display_order or 0)
             if new_image is not None:
                 media.image_path = new_image.image_path
+                media.cloudinary_url = new_image.cloudinary_url
+                media.cloudinary_public_id = new_image.cloudinary_public_id
                 media.width = new_image.width
                 media.height = new_image.height
 
@@ -1814,8 +1872,8 @@ def update_project_media_item(
             cleanup_catalog_images([new_image])
         raise
 
-    if new_image is not None and old_path and old_path != media.image_path:
-        delete_catalog_image_if_unreferenced(old_path)
+    if new_image is not None and (old_path or old_public_id) and old_path != media.image_path:
+        delete_catalog_image_if_unreferenced(old_path, cloudinary_public_id=old_public_id)
 
     return media
 
@@ -1936,6 +1994,7 @@ def delete_project_media_item(
 ) -> None:
     media = _get_project_media_or_404(project, media_id)
     old_path = media.image_path
+    old_public_id = media.cloudinary_public_id
     was_cover = bool(media.is_cover)
 
     with db_transaction():
@@ -1963,5 +2022,5 @@ def delete_project_media_item(
             user_agent=user_agent,
         )
 
-    if old_path:
-        delete_catalog_image_if_unreferenced(old_path)
+    if old_path or old_public_id:
+        delete_catalog_image_if_unreferenced(old_path, cloudinary_public_id=old_public_id)

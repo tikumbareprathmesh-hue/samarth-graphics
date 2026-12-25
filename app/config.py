@@ -52,13 +52,27 @@ def _resolve_path(raw_path: str | Path) -> str:
     return str(path.resolve())
 
 
-def _resolve_database_uri(raw_uri: str | None) -> str:
-    """Normalize database URIs, anchoring relative SQLite paths at BASE_DIR."""
+def _normalize_database_uri(uri: str) -> str:
+    """Normalize PostgreSQL URLs for SQLAlchemy 2.0 (postgres:// -> postgresql://)."""
+    cleaned = uri.strip()
+    if cleaned.startswith("postgres://"):
+        cleaned = "postgresql://" + cleaned[len("postgres://") :]
+    return cleaned
+
+
+def _resolve_database_uri(raw_uri: str | None, *, allow_sqlite_fallback: bool = True) -> str:
+    """Normalize database URIs, anchoring relative SQLite paths at BASE_DIR.
+
+    When `allow_sqlite_fallback` is False (production), a missing or empty
+    `DATABASE_URL` raises an error instead of silently falling back to SQLite.
+    """
     if not raw_uri or not raw_uri.strip():
+        if not allow_sqlite_fallback:
+            return ""
         default_db = (BASE_DIR / "instance" / "samarth.db").resolve()
         return f"sqlite:///{default_db.as_posix()}"
 
-    uri = raw_uri.strip()
+    uri = _normalize_database_uri(raw_uri)
     if uri == "sqlite:///:memory:":
         return uri
 
@@ -72,11 +86,40 @@ def _resolve_database_uri(raw_uri: str | None) -> str:
     return uri
 
 
+def _build_engine_options(database_uri: str) -> dict[str, object]:
+    """Build SQLAlchemy engine options tailored to PostgreSQL (Neon) or SQLite."""
+    options: dict[str, object] = {
+        "pool_pre_ping": True,
+    }
+    if database_uri.startswith(("postgresql://", "postgresql+")):
+        # Neon Serverless Postgres closes idle connections during scale-to-zero;
+        # pool_recycle prevents stale sockets and connect_timeout avoids hangs.
+        options.update(
+            {
+                "pool_recycle": _env_int("DB_POOL_RECYCLE_SECONDS", 280),
+                "pool_size": _env_int("DB_POOL_SIZE", 5),
+                "max_overflow": _env_int("DB_MAX_OVERFLOW", 5),
+                "pool_timeout": _env_int("DB_POOL_TIMEOUT_SECONDS", 30),
+                "connect_args": {
+                    "connect_timeout": _env_int("DB_CONNECT_TIMEOUT_SECONDS", 10),
+                },
+            }
+        )
+    return options
+
+
 def load_project_dotenv() -> None:
-    """Load `.env` from project root if present without overriding OS env."""
-    dotenv_path = BASE_DIR / ".env"
-    if dotenv_path.is_file():
-        load_dotenv(dotenv_path=dotenv_path, override=False)
+    """Load `.env.local` and `.env` from project root without overriding OS env.
+
+    Precedence (highest to lowest):
+      1. Operating system environment variables
+      2. `.env.local`
+      3. `.env`
+    """
+    for filename in (".env.local", ".env"):
+        dotenv_path = BASE_DIR / filename
+        if dotenv_path.is_file():
+            load_dotenv(dotenv_path=dotenv_path, override=False)
 
 
 class BaseConfig:
@@ -106,8 +149,28 @@ class BaseConfig:
     def __init__(self) -> None:
         self.SECRET_KEY: str = os.environ.get("SECRET_KEY", "")
         self.SQLALCHEMY_DATABASE_URI: str = _resolve_database_uri(
-            os.environ.get("DATABASE_URL")
+            os.environ.get("DATABASE_URL"),
+            allow_sqlite_fallback=(self.ENV_NAME != "production"),
         )
+        self.SQLALCHEMY_ENGINE_OPTIONS: dict[str, object] = _build_engine_options(
+            self.SQLALCHEMY_DATABASE_URI
+        )
+        # Cloudinary media persistence configuration (optional in dev, recommended/enforced in prod)
+        self.CLOUDINARY_CLOUD_NAME: str = os.environ.get("CLOUDINARY_CLOUD_NAME", "").strip()
+        self.CLOUDINARY_API_KEY: str = os.environ.get("CLOUDINARY_API_KEY", "").strip()
+        self.CLOUDINARY_API_SECRET: str = os.environ.get("CLOUDINARY_API_SECRET", "").strip()
+        self.CLOUDINARY_URL: str = os.environ.get("CLOUDINARY_URL", "").strip()
+        self.CLOUDINARY_FOLDER: str = (
+            os.environ.get("CLOUDINARY_FOLDER", "samarth-graphics").strip().strip("/")
+            or "samarth-graphics"
+        )
+        self.REQUIRE_CLOUDINARY_IN_PRODUCTION: bool = _env_bool(
+            "REQUIRE_CLOUDINARY_IN_PRODUCTION", True
+        )
+        self.ALLOW_SQLITE_IN_PRODUCTION: bool = _env_bool(
+            "ALLOW_SQLITE_IN_PRODUCTION", False
+        )
+        self.AUTO_CREATE_TABLES: bool = False
         self.UPLOAD_FOLDER: str = _resolve_path(
             os.environ.get("UPLOAD_FOLDER", "uploads")
         )
@@ -202,6 +265,9 @@ class TestingConfig(BaseConfig):
         self.SQLALCHEMY_DATABASE_URI = os.environ.get(
             "TEST_DATABASE_URL", "sqlite:///:memory:"
         )
+        self.SQLALCHEMY_ENGINE_OPTIONS = _build_engine_options(
+            self.SQLALCHEMY_DATABASE_URI
+        )
         self.SESSION_COOKIE_SECURE = False
         self.MIN_FORM_FILL_SECONDS = 0
         self.ENQUIRY_RATE_LIMIT_MAX = 100
@@ -221,6 +287,7 @@ class ProductionConfig(BaseConfig):
         super().__init__()
         self.SESSION_COOKIE_SECURE = _env_bool("SESSION_COOKIE_SECURE", True)
         self.SESSION_COOKIE_HTTPONLY = _env_bool("SESSION_COOKIE_HTTPONLY", True)
+        self.LOG_TO_FILE = _env_bool("LOG_TO_FILE", False)
 
 
 CONFIG_MAP: dict[str, type[BaseConfig]] = {
@@ -282,5 +349,32 @@ def validate_runtime_config(app: Flask) -> None:
         if not app.config.get("SESSION_COOKIE_SECURE", False):
             raise RuntimeError("SESSION_COOKIE_SECURE must be enabled in production.")
 
-        if not app.config.get("SQLALCHEMY_DATABASE_URI"):
-            raise RuntimeError("DATABASE_URL / SQLALCHEMY_DATABASE_URI must be configured in production.")
+        db_uri = str(app.config.get("SQLALCHEMY_DATABASE_URI") or "").strip()
+        if not db_uri:
+            raise RuntimeError(
+                "Production DATABASE_URL must be configured (PostgreSQL / Neon). "
+                "Silent fallback to SQLite is disabled in production."
+            )
+
+        if db_uri.startswith("sqlite:") and not app.config.get(
+            "ALLOW_SQLITE_IN_PRODUCTION", False
+        ):
+            raise RuntimeError(
+                "SQLite is NOT allowed in production because Render Free has an ephemeral filesystem. "
+                "Set DATABASE_URL to your Neon PostgreSQL connection string (postgresql://...)."
+            )
+
+        if app.config.get("REQUIRE_CLOUDINARY_IN_PRODUCTION", True):
+            has_cloudinary_url = bool(app.config.get("CLOUDINARY_URL"))
+            has_cloudinary_keys = bool(
+                app.config.get("CLOUDINARY_CLOUD_NAME")
+                and app.config.get("CLOUDINARY_API_KEY")
+                and app.config.get("CLOUDINARY_API_SECRET")
+            )
+            if not (has_cloudinary_url or has_cloudinary_keys):
+                raise RuntimeError(
+                    "Cloudinary credentials must be configured in production for persistent media storage. "
+                    "Set CLOUDINARY_CLOUD_NAME, CLOUDINARY_API_KEY, and CLOUDINARY_API_SECRET "
+                    "(or CLOUDINARY_URL), or set REQUIRE_CLOUDINARY_IN_PRODUCTION=false only if using "
+                    "another persistent storage backend."
+                )

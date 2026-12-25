@@ -5,6 +5,7 @@ from __future__ import annotations
 from datetime import date
 
 from sqlalchemy import func
+from sqlalchemy.exc import SQLAlchemyError
 from flask import (
     Blueprint,
     abort,
@@ -233,7 +234,13 @@ def _validate_portfolio_publish_media(
         has_existing_video = bool(
             project
             and (
-                (resolve_public_video_url(project.video_media_path) and not remove_video)
+                (
+                    resolve_public_video_url(
+                        project.video_media_path,
+                        cloudinary_url=project.video_cloudinary_url,
+                    )
+                    and not remove_video
+                )
                 or external_embed_url
             )
         )
@@ -247,7 +254,12 @@ def _validate_portfolio_publish_media(
 
     has_existing_image = bool(
         project
-        and any(resolve_public_media_url(item.image_path) for item in project.media_items)
+        and any(
+            resolve_public_media_url(
+                item.image_path, cloudinary_url=item.cloudinary_url
+            )
+            for item in project.media_items
+        )
     )
     if not any(file and (file.filename or "").strip() for file in image_files) and not has_existing_image:
         return "initial_images", "Add at least one image before publishing this post."
@@ -492,8 +504,12 @@ def register_admin_catalog_routes(admin_bp: Blueprint) -> None:
                     "service": svc,
                     "title_en": tr_en.title if tr_en else svc.slug,
                     "title_mr": tr_mr.title if tr_mr else None,
-                    "thumb_url": resolve_public_thumbnail_url(svc.image_path)
-                    or resolve_public_media_url(svc.image_path),
+                    "thumb_url": resolve_public_thumbnail_url(
+                        svc.image_path, cloudinary_url=svc.cloudinary_url
+                    )
+                    or resolve_public_media_url(
+                        svc.image_path, cloudinary_url=svc.cloudinary_url
+                    ),
                     "impact": get_service_impact_counts(svc.id),
                 }
             )
@@ -601,7 +617,9 @@ def register_admin_catalog_routes(admin_bp: Blueprint) -> None:
         choices = _active_service_category_choices()
         form = _hydrate_service_form(svc) if request.method == "GET" else ServiceForm()
         form.category_id.choices = choices
-        preview_url = resolve_public_media_url(svc.image_path)
+        preview_url = resolve_public_media_url(
+            svc.image_path, cloudinary_url=svc.cloudinary_url
+        )
         impact = get_service_impact_counts(svc.id)
 
         if request.method == "POST":
@@ -963,8 +981,12 @@ def register_admin_catalog_routes(admin_bp: Blueprint) -> None:
             tr_mr = proj.get_translation("mr", fallback="__none__")
             cover = proj.cover_media
             thumb_url = (
-                resolve_public_thumbnail_url(cover.image_path)
-                or resolve_public_media_url(cover.image_path)
+                resolve_public_thumbnail_url(
+                    cover.image_path, cloudinary_url=cover.cloudinary_url
+                )
+                or resolve_public_media_url(
+                    cover.image_path, cloudinary_url=cover.cloudinary_url
+                )
                 if cover
                 else None
             )
@@ -1096,6 +1118,22 @@ def register_admin_catalog_routes(admin_bp: Blueprint) -> None:
                         "initial_images" if isinstance(exc, CatalogImageError) else None
                     )
                     _attach_field_error(form, field_name, str(exc))
+                except SQLAlchemyError:
+                    db.session.rollback()
+                    flash(
+                        "Could not save post due to a temporary database error. Nothing was lost; please try again.",
+                        "error",
+                    )
+                    return (
+                        render_template(
+                            "admin/catalog/portfolio_form.html",
+                            is_edit=False,
+                            form=form,
+                            project=None,
+                            post_type=post_type,
+                        ),
+                        503,
+                    )
             else:
                 if type_error:
                     _attach_field_error(form, None, "Choose Banner / Photo or Video.")
@@ -1133,15 +1171,23 @@ def register_admin_catalog_routes(admin_bp: Blueprint) -> None:
         form = _hydrate_project_form(proj) if request.method == "GET" else PortfolioProjectForm()
         form.category_id.choices = _active_portfolio_category_choices()
         form.service_id.choices = _related_service_choices()
-        video_url = resolve_public_video_url(proj.video_media_path)
+        video_url = resolve_public_video_url(
+            proj.video_media_path, cloudinary_url=proj.video_cloudinary_url
+        )
         cover_url = (
-            resolve_public_media_url(proj.cover_media.image_path)
+            resolve_public_media_url(
+                proj.cover_media.image_path,
+                cloudinary_url=proj.cover_media.cloudinary_url,
+            )
             if proj.cover_media
             else None
         )
         post_type = (
             "video"
-            if proj.video_media_path or proj.external_embed_url or proj.portfolio_domain == "bailgada_video"
+            if proj.video_media_path
+            or proj.video_cloudinary_url
+            or proj.external_embed_url
+            or proj.portfolio_domain == "bailgada_video"
             else "image"
         )
 
@@ -1213,6 +1259,24 @@ def register_admin_catalog_routes(admin_bp: Blueprint) -> None:
                     return redirect(url_for("admin.portfolio_list"))
                 except (CatalogValidationError, ValueError) as exc:
                     _attach_field_error(form, getattr(exc, "field", None), str(exc))
+                except SQLAlchemyError:
+                    db.session.rollback()
+                    flash(
+                        "Could not update post due to a temporary database error. Previous saved data is preserved; please try again.",
+                        "error",
+                    )
+                    return (
+                        render_template(
+                            "admin/catalog/portfolio_form.html",
+                            is_edit=True,
+                            form=form,
+                            project=proj,
+                            video_url=video_url,
+                            cover_url=cover_url,
+                            post_type=post_type,
+                        ),
+                        503,
+                    )
             else:
                 if type_error:
                     _attach_field_error(form, None, "Choose Banner / Photo or Video.")
@@ -1310,9 +1374,15 @@ def register_admin_catalog_routes(admin_bp: Blueprint) -> None:
             gallery_rows.append(
                 {
                     "media": item,
-                    "url": resolve_public_media_url(item.image_path),
-                    "thumb_url": resolve_public_thumbnail_url(item.image_path)
-                    or resolve_public_media_url(item.image_path),
+                    "url": resolve_public_media_url(
+                        item.image_path, cloudinary_url=item.cloudinary_url
+                    ),
+                    "thumb_url": resolve_public_thumbnail_url(
+                        item.image_path, cloudinary_url=item.cloudinary_url
+                    )
+                    or resolve_public_media_url(
+                        item.image_path, cloudinary_url=item.cloudinary_url
+                    ),
                     "form": item_form,
                 }
             )
@@ -1361,9 +1431,15 @@ def register_admin_catalog_routes(admin_bp: Blueprint) -> None:
             gallery_rows = [
                 {
                     "media": item,
-                    "url": resolve_public_media_url(item.image_path),
-                    "thumb_url": resolve_public_thumbnail_url(item.image_path)
-                    or resolve_public_media_url(item.image_path),
+                    "url": resolve_public_media_url(
+                        item.image_path, cloudinary_url=item.cloudinary_url
+                    ),
+                    "thumb_url": resolve_public_thumbnail_url(
+                        item.image_path, cloudinary_url=item.cloudinary_url
+                    )
+                    or resolve_public_media_url(
+                        item.image_path, cloudinary_url=item.cloudinary_url
+                    ),
                     "form": PortfolioMediaUpdateForm(
                         alt_text_en=item.alt_text_en or "",
                         alt_text_mr=item.alt_text_mr or "",

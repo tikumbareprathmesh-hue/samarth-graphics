@@ -49,15 +49,25 @@ def register_security_headers(app: Flask) -> None:
             else _CSP_POLICY
         )
         from app.services.object_storage import object_storage_origin
+        from app.services.cloudinary_storage import cloudinary_enabled, cloudinary_origin
 
+        extra_media_origins: list[str] = []
         s3_origin = object_storage_origin()
         if s3_origin:
+            extra_media_origins.append(s3_origin)
+        # Always allow Cloudinary HTTPS delivery origin so persisted Cloudinary
+        # URLs render even in read-only or staging environments without upload keys.
+        cld_origin = cloudinary_origin()
+        if cld_origin and cld_origin not in extra_media_origins:
+            extra_media_origins.append(cld_origin)
+        if extra_media_origins:
+            origin_list = " ".join(extra_media_origins)
             csp_policy = csp_policy.replace(
                 "img-src 'self' data: blob:;",
-                f"img-src 'self' data: blob: {s3_origin};",
+                f"img-src 'self' data: blob: {origin_list};",
             ).replace(
                 "media-src 'self' blob:;",
-                f"media-src 'self' blob: {s3_origin};",
+                f"media-src 'self' blob: {origin_list};",
             )
         response.headers.setdefault("Content-Security-Policy", csp_policy)
 

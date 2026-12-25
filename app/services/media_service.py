@@ -7,6 +7,7 @@ import io
 import os
 import re
 import struct
+import tempfile
 import uuid
 import zlib
 from dataclasses import dataclass
@@ -139,6 +140,8 @@ class SavedCatalogImage:
     file_size_bytes: int
     mime_type: str
     sha256_checksum: str
+    cloudinary_url: str | None = None
+    cloudinary_public_id: str | None = None
 
 
 class CatalogImageError(UploadValidationError):
@@ -554,15 +557,61 @@ def save_validated_catalog_image(
             raw_bytes, norm_ext
         )
 
+    token = uuid.uuid4().hex
+    stored_filename = f"{token}.{norm_ext}"
+    thumb_filename = f"{token}_thumb.{norm_ext}"
+
+    mime_map = {
+        "jpg": "image/jpeg",
+        "png": "image/png",
+        "webp": "image/webp",
+        "ico": "image/x-icon",
+    }
+
+    from app.services.cloudinary_storage import (
+        CloudinaryStorageError,
+        cloudinary_enabled,
+        upload_image_to_cloudinary,
+    )
+
+    if cloudinary_enabled():
+        with tempfile.TemporaryDirectory(prefix="sg_cld_img_") as tmp_dir:
+            tmp_display = Path(tmp_dir) / stored_filename
+            tmp_display.write_bytes(display_bytes)
+            try:
+                cld_res = upload_image_to_cloudinary(
+                    tmp_display,
+                    bucket=bucket,
+                    public_id_stem=token,
+                )
+            except CloudinaryStorageError as exc:
+                raise CatalogImageError("catalog.image_upload_failed", str(exc)) from exc
+
+        upload_root = Path(current_app.config["UPLOAD_FOLDER"]).resolve()
+        placeholder_orig = upload_root / "catalog_originals" / bucket / stored_filename
+        placeholder_display = upload_root / "catalog_display" / bucket / stored_filename
+        placeholder_thumb = upload_root / "catalog_display" / bucket / thumb_filename
+        return SavedCatalogImage(
+            image_path=f"catalog/{bucket}/{stored_filename}",
+            original_filename=safe_orig,
+            stored_filename=stored_filename,
+            display_abs_path=placeholder_display,
+            thumb_abs_path=placeholder_thumb,
+            original_abs_path=placeholder_orig,
+            width=cld_res.width or width,
+            height=cld_res.height or height,
+            file_size_bytes=cld_res.bytes_size or len(display_bytes),
+            mime_type=mime_map[norm_ext],
+            sha256_checksum=hashlib.sha256(display_bytes).hexdigest(),
+            cloudinary_url=cld_res.secure_url,
+            cloudinary_public_id=cld_res.public_id,
+        )
+
     upload_root = Path(current_app.config["UPLOAD_FOLDER"]).resolve()
     orig_dir = (upload_root / "catalog_originals" / bucket).resolve()
     display_dir = (upload_root / "catalog_display" / bucket).resolve()
     orig_dir.mkdir(parents=True, exist_ok=True)
     display_dir.mkdir(parents=True, exist_ok=True)
-
-    token = uuid.uuid4().hex
-    stored_filename = f"{token}.{norm_ext}"
-    thumb_filename = f"{token}_thumb.{norm_ext}"
 
     orig_abs = (orig_dir / stored_filename).resolve()
     display_abs = (display_dir / stored_filename).resolve()
@@ -595,12 +644,6 @@ def save_validated_catalog_image(
                 pass
         raise
 
-    mime_map = {
-        "jpg": "image/jpeg",
-        "png": "image/png",
-        "webp": "image/webp",
-        "ico": "image/x-icon",
-    }
     from app.services.object_storage import object_storage_enabled, upload_file_to_storage
 
     if object_storage_enabled():
@@ -628,9 +671,12 @@ def save_validated_catalog_image(
 
 def cleanup_catalog_images(saved_images: Iterable[SavedCatalogImage]) -> None:
     """Remove persisted files for rolled-back or failed database transactions."""
+    from app.services.cloudinary_storage import delete_from_cloudinary
     from app.services.object_storage import delete_key_from_storage, object_storage_enabled
 
     for item in saved_images:
+        if item.cloudinary_public_id:
+            delete_from_cloudinary(item.cloudinary_public_id, resource_type="image")
         if object_storage_enabled():
             delete_key_from_storage(item.image_path)
             delete_key_from_storage(
@@ -651,44 +697,56 @@ def cleanup_catalog_images(saved_images: Iterable[SavedCatalogImage]) -> None:
                 )
 
 
-def delete_catalog_image_if_unreferenced(image_path: str | None) -> bool:
-    """Delete display, thumb, and original files ONLY if no DB record still references `image_path`."""
-    if not image_path:
+def delete_catalog_image_if_unreferenced(
+    image_path: str | None, *, cloudinary_public_id: str | None = None
+) -> bool:
+    """Delete display, thumb, original, and Cloudinary assets ONLY if no DB record still references `image_path`."""
+    if not image_path and not cloudinary_public_id:
         return False
 
-    svc_refs = (
-        db.session.query(Service.id)
-        .filter(Service.image_path == image_path)
-        .count()
-    )
-    media_refs = (
-        db.session.query(PortfolioMedia.id)
-        .filter(PortfolioMedia.image_path == image_path)
-        .count()
-    )
-    asset_refs = (
-        db.session.query(MediaAsset.id)
-        .filter(MediaAsset.asset_key == image_path, MediaAsset.deleted_at.is_(None))
-        .count()
-    )
-    setting_refs = (
-        db.session.query(SiteSetting.id)
-        .filter(
-            (SiteSetting.value_en == image_path) | (SiteSetting.value_mr == image_path)
+    total_refs = 0
+    if image_path:
+        svc_refs = (
+            db.session.query(Service.id)
+            .filter(Service.image_path == image_path)
+            .count()
         )
-        .count()
-    )
-    if (svc_refs + media_refs + asset_refs + setting_refs) > 0:
-        return False
-
-    resolved = resolve_catalog_storage_paths(image_path)
-    if resolved is None:
+        media_refs = (
+            db.session.query(PortfolioMedia.id)
+            .filter(PortfolioMedia.image_path == image_path)
+            .count()
+        )
+        asset_refs = (
+            db.session.query(MediaAsset.id)
+            .filter(MediaAsset.asset_key == image_path, MediaAsset.deleted_at.is_(None))
+            .count()
+        )
+        setting_refs = (
+            db.session.query(SiteSetting.id)
+            .filter(
+                (SiteSetting.value_en == image_path) | (SiteSetting.value_mr == image_path)
+            )
+            .count()
+        )
+        total_refs = svc_refs + media_refs + asset_refs + setting_refs
+    if total_refs > 0:
         return False
 
     deleted_any = False
+    if cloudinary_public_id:
+        from app.services.cloudinary_storage import delete_from_cloudinary
+
+        deleted_any = delete_from_cloudinary(
+            cloudinary_public_id, resource_type="image"
+        ) or deleted_any
+
+    resolved = resolve_catalog_storage_paths(image_path) if image_path else None
+    if resolved is None:
+        return deleted_any
+
     from app.services.object_storage import delete_key_from_storage, object_storage_enabled
 
-    if object_storage_enabled():
+    if object_storage_enabled() and image_path:
         delete_key_from_storage(image_path)
         thumb_name = resolved[1].name
         bucket_prefix = image_path.rsplit("/", 1)[0]
@@ -731,6 +789,8 @@ class SavedShowcaseVideo:
     mime_type: str
     file_size_bytes: int
     sha256_checksum: str
+    cloudinary_url: str | None = None
+    cloudinary_public_id: str | None = None
 
 
 def _validate_video_magic_signature(ext: str, header: bytes) -> bool:
@@ -848,6 +908,37 @@ def save_validated_showcase_video(file_obj: FileStorage) -> SavedShowcaseVideo:
         raise
 
     mime_type = _SHOWCASE_VIDEO_MIME_BY_EXT.get(ext, "application/octet-stream")
+    from app.services.cloudinary_storage import (
+        CloudinaryStorageError,
+        cloudinary_enabled,
+        upload_video_to_cloudinary,
+    )
+
+    if cloudinary_enabled():
+        try:
+            cld_res = upload_video_to_cloudinary(
+                abs_path,
+                public_id_stem=Path(stored_name).stem,
+            )
+        except CloudinaryStorageError as exc:
+            try:
+                if abs_path.is_file():
+                    abs_path.unlink()
+            except OSError:
+                pass
+            raise UploadValidationError("upload.error_storage_failed", str(exc)) from exc
+        return SavedShowcaseVideo(
+            video_media_path=f"catalog/portfolio_videos/{stored_name}",
+            original_filename=safe_orig,
+            stored_filename=stored_name,
+            absolute_path=abs_path,
+            mime_type=mime_type,
+            file_size_bytes=cld_res.bytes_size or total_bytes,
+            sha256_checksum=hasher.hexdigest(),
+            cloudinary_url=cld_res.secure_url,
+            cloudinary_public_id=cld_res.public_id,
+        )
+
     from app.services.object_storage import object_storage_enabled, upload_file_to_storage
 
     if object_storage_enabled():
@@ -864,6 +955,20 @@ def save_validated_showcase_video(file_obj: FileStorage) -> SavedShowcaseVideo:
         file_size_bytes=total_bytes,
         sha256_checksum=hasher.hexdigest(),
     )
+
+
+def remove_local_video_if_cloud_backed(saved_video: SavedShowcaseVideo | None) -> None:
+    """Remove temporary local video copy after Cloudinary upload (and optional thumbnail extraction)."""
+    if saved_video is None or not saved_video.cloudinary_public_id:
+        return
+    try:
+        if saved_video.absolute_path.is_file():
+            saved_video.absolute_path.unlink()
+    except OSError:
+        current_app.logger.warning(
+            "Could not remove temporary local video file %s after Cloudinary upload.",
+            saved_video.absolute_path.name,
+        )
 
 
 def resolve_showcase_video_path(video_media_path: str | None) -> Path | None:
@@ -889,19 +994,30 @@ def safe_read_mime_for_showcase_video(filename: str) -> str | None:
     return _SHOWCASE_VIDEO_MIME_BY_EXT.get(ext)
 
 
-def delete_showcase_video_if_unreferenced(video_media_path: str | None) -> bool:
+def delete_showcase_video_if_unreferenced(
+    video_media_path: str | None, *, cloudinary_public_id: str | None = None
+) -> bool:
     """Delete an obsolete showcase video only when no active portfolio project references it."""
-    target = resolve_showcase_video_path(video_media_path)
-    if target is None:
+    if not video_media_path and not cloudinary_public_id:
         return False
-    in_use = (
-        db.session.query(PortfolioProject.id)
-        .filter(PortfolioProject.video_media_path == video_media_path)
-        .first()
-    )
-    if in_use is not None:
-        return False
+    if video_media_path:
+        in_use = (
+            db.session.query(PortfolioProject.id)
+            .filter(PortfolioProject.video_media_path == video_media_path)
+            .first()
+        )
+        if in_use is not None:
+            return False
     deleted_any = False
+    if cloudinary_public_id:
+        from app.services.cloudinary_storage import delete_from_cloudinary
+
+        deleted_any = delete_from_cloudinary(
+            cloudinary_public_id, resource_type="video"
+        ) or deleted_any
+    target = resolve_showcase_video_path(video_media_path) if video_media_path else None
+    if target is None:
+        return deleted_any
     from app.services.object_storage import delete_key_from_storage, object_storage_enabled
 
     if object_storage_enabled() and video_media_path:

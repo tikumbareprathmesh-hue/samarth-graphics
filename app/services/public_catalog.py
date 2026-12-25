@@ -13,7 +13,7 @@ from sqlalchemy import func, or_
 from sqlalchemy.exc import SQLAlchemyError
 from sqlalchemy.orm import selectinload
 
-from app.extensions import db
+from app.extensions import DatabaseUnavailableError, db
 from app.models.content import ContentTranslation, SiteSetting, WebsiteContent
 from app.models.portfolio import (
     PortfolioCategory,
@@ -45,12 +45,41 @@ class PaginationInfo:
     next_page: int | None
 
 
-def resolve_public_media_url(image_path: str | None) -> str | None:
-    """Return a controlled media or static URL only when `image_path` resolves cleanly on disk."""
+def _handle_catalog_db_error(operation: str, exc: SQLAlchemyError) -> None:
+    """Rollback aborted PostgreSQL transactions, log clearly, and fail loudly with 503."""
+    try:
+        db.session.rollback()
+    except SQLAlchemyError:
+        pass
+    try:
+        current_app.logger.error(
+            "Public catalog query failed during %s: %s",
+            operation,
+            exc.__class__.__name__,
+            exc_info=True,
+        )
+    except RuntimeError:
+        pass
+    raise DatabaseUnavailableError(
+        f"Database query failed during {operation} ({exc.__class__.__name__})."
+    ) from exc
+
+
+def resolve_public_media_url(
+    image_path: str | None, *, cloudinary_url: str | None = None
+) -> str | None:
+    """Return a Cloudinary URL, controlled media URL, or static URL."""
+    from app.services.cloudinary_storage import is_valid_cloudinary_url
+
+    if is_valid_cloudinary_url(cloudinary_url):
+        return str(cloudinary_url).strip()
+
     if not image_path or not isinstance(image_path, str):
         return None
 
     cleaned = image_path.strip().replace("\\", "/")
+    if is_valid_cloudinary_url(cleaned):
+        return cleaned
     if not cleaned or ".." in cleaned or cleaned.startswith(("http://", "https://", "//")):
         return None
 
@@ -84,11 +113,23 @@ def resolve_public_media_url(image_path: str | None) -> str | None:
     return url_for("static", filename=rel)
 
 
-def resolve_public_thumbnail_url(image_path: str | None) -> str | None:
-    """Return verified thumbnail URL for uploaded catalog images when present on disk."""
+def resolve_public_thumbnail_url(
+    image_path: str | None, *, cloudinary_url: str | None = None
+) -> str | None:
+    """Return verified thumbnail URL for Cloudinary or local catalog images."""
+    from app.services.cloudinary_storage import (
+        build_cloudinary_thumbnail_url,
+        is_valid_cloudinary_url,
+    )
+
+    if is_valid_cloudinary_url(cloudinary_url):
+        return build_cloudinary_thumbnail_url(cloudinary_url) or str(cloudinary_url).strip()
+
     if not image_path or not isinstance(image_path, str):
         return None
     cleaned = image_path.strip().replace("\\", "/")
+    if is_valid_cloudinary_url(cleaned):
+        return build_cloudinary_thumbnail_url(cleaned) or cleaned
     if cleaned.startswith("catalog/"):
         resolved = resolve_catalog_storage_paths(cleaned)
         if resolved is None:
@@ -103,8 +144,17 @@ def resolve_public_thumbnail_url(image_path: str | None) -> str | None:
     return resolve_public_media_url(image_path)
 
 
-def resolve_public_video_url(video_media_path: str | None) -> str | None:
-    """Return a controlled media URL when an uploaded portfolio showcase video exists on disk."""
+def resolve_public_video_url(
+    video_media_path: str | None, *, cloudinary_url: str | None = None
+) -> str | None:
+    """Return a Cloudinary video URL or controlled media URL for showcase videos."""
+    from app.services.cloudinary_storage import is_valid_cloudinary_url
+
+    if is_valid_cloudinary_url(cloudinary_url):
+        return str(cloudinary_url).strip()
+    if is_valid_cloudinary_url(video_media_path):
+        return str(video_media_path).strip()
+
     resolved = resolve_showcase_video_path(video_media_path)
     from app.services.object_storage import object_storage_enabled
 
@@ -114,8 +164,18 @@ def resolve_public_video_url(video_media_path: str | None) -> str | None:
     return url_for("media.catalog_showcase_video", filename=filename)
 
 
-def resolve_public_video_mime_type(video_media_path: str | None) -> str | None:
+def resolve_public_video_mime_type(
+    video_media_path: str | None, *, cloudinary_url: str | None = None
+) -> str | None:
     """Return browser-compatible HTML5 <source> MIME type for MP4/WebM showcase videos."""
+    from app.services.cloudinary_storage import is_valid_cloudinary_url
+
+    if is_valid_cloudinary_url(cloudinary_url):
+        lower = str(cloudinary_url).lower().split("?", 1)[0]
+        if lower.endswith(".webm"):
+            return "video/webm"
+        return "video/mp4"
+
     resolved = resolve_showcase_video_path(video_media_path)
     from app.services.object_storage import object_storage_enabled
 
@@ -181,8 +241,12 @@ def _present_service(service: Service, lang: str) -> dict[str, Any]:
         "service_domain": service.service_domain or "general",
         "pricing_mode": service.pricing_mode or "starting_from",
         "estimated_turnaround": service.estimated_turnaround,
-        "image_url": resolve_public_media_url(service.image_path),
-        "thumb_url": resolve_public_thumbnail_url(service.image_path),
+        "image_url": resolve_public_media_url(
+            service.image_path, cloudinary_url=service.cloudinary_url
+        ),
+        "thumb_url": resolve_public_thumbnail_url(
+            service.image_path, cloudinary_url=service.cloudinary_url
+        ),
         "image_alt": service.get_localized_image_alt(lang),
         "starting_price": service.starting_price,
         "is_featured": service.is_featured,
@@ -190,14 +254,19 @@ def _present_service(service: Service, lang: str) -> dict[str, Any]:
 
 
 def _present_media(media: PortfolioMedia, lang: str) -> dict[str, Any] | None:
-    """Serialize a PortfolioMedia row only when its image file exists on disk."""
-    url = resolve_public_media_url(media.image_path)
+    """Serialize a PortfolioMedia row when its Cloudinary or local image resolves."""
+    url = resolve_public_media_url(
+        media.image_path, cloudinary_url=media.cloudinary_url
+    )
     if not url:
         return None
     return {
         "id": media.id,
         "url": url,
-        "thumb_url": resolve_public_thumbnail_url(media.image_path) or url,
+        "thumb_url": resolve_public_thumbnail_url(
+            media.image_path, cloudinary_url=media.cloudinary_url
+        )
+        or url,
         "alt": media.get_alt_text(lang),
         "width": media.width,
         "height": media.height,
@@ -223,10 +292,15 @@ def _present_project(
     cover = next((m for m in valid_media if m["is_cover"]), None) or (
         valid_media[0] if valid_media else None
     )
-    video_url = resolve_public_video_url(project.video_media_path)
-    video_mime_type = resolve_public_video_mime_type(project.video_media_path)
+    video_url = resolve_public_video_url(
+        project.video_media_path, cloudinary_url=project.video_cloudinary_url
+    )
+    video_mime_type = resolve_public_video_mime_type(
+        project.video_media_path, cloudinary_url=project.video_cloudinary_url
+    )
     is_video_post = bool(
         project.video_media_path
+        or project.video_cloudinary_url
         or project.external_embed_url
         or project.portfolio_domain == "bailgada_video"
     )
@@ -320,7 +394,8 @@ def get_active_service_categories(
             }
             for cat in cats
         ]
-    except SQLAlchemyError:
+    except SQLAlchemyError as exc:
+        _handle_catalog_db_error("catalog_query", exc)
         return []
 
 
@@ -346,7 +421,8 @@ def get_all_active_services(lang: str, limit: int = 24) -> list[dict[str, Any]]:
             .all()
         )
         return [_present_service(svc, active_lang) for svc in rows]
-    except SQLAlchemyError:
+    except SQLAlchemyError as exc:
+        _handle_catalog_db_error("catalog_query", exc)
         return []
 
 
@@ -400,7 +476,8 @@ def get_featured_services(lang: str, limit: int = 6) -> list[dict[str, Any]]:
             .all()
         )
         return [_present_service(svc, active_lang) for svc in rows]
-    except SQLAlchemyError:
+    except SQLAlchemyError as exc:
+        _handle_catalog_db_error("catalog_query", exc)
         return []
 
 
@@ -432,7 +509,8 @@ def get_all_active_service_choices(lang: str) -> list[dict[str, str]]:
             }
             for svc in rows
         ]
-    except SQLAlchemyError:
+    except SQLAlchemyError as exc:
+        _handle_catalog_db_error("catalog_query", exc)
         return []
 
 
@@ -488,7 +566,8 @@ def get_paginated_services(
         )
         items, pagination = _paginate_query(query, page, per_page)
         return [_present_service(svc, active_lang) for svc in items], pagination
-    except SQLAlchemyError:
+    except SQLAlchemyError as exc:
+        _handle_catalog_db_error("catalog_paginated_query", exc)
         empty_page = PaginationInfo(1, per_page, 0, 1, False, False, None, None)
         return [], empty_page
 
@@ -538,7 +617,8 @@ def get_active_service_detail(slug: str, lang: str) -> tuple[dict[str, Any] | No
         return _present_service(svc, active_lang), [
             _present_service(item, active_lang) for item in related_rows
         ]
-    except SQLAlchemyError:
+    except SQLAlchemyError as exc:
+        _handle_catalog_db_error("catalog_detail_query", exc)
         return None, []
 
 
@@ -561,7 +641,8 @@ def get_active_portfolio_categories(lang: str) -> list[dict[str, str]]:
             {"slug": cat.slug, "name": cat.get_localized_name(active_lang)}
             for cat in cats
         ]
-    except SQLAlchemyError:
+    except SQLAlchemyError as exc:
+        _handle_catalog_db_error("catalog_query", exc)
         return []
 
 
@@ -591,7 +672,8 @@ def get_featured_projects(lang: str, limit: int = 4) -> list[dict[str, Any]]:
             .all()
         )
         return _present_projects(rows, active_lang)
-    except SQLAlchemyError:
+    except SQLAlchemyError as exc:
+        _handle_catalog_db_error("catalog_query", exc)
         return []
 
 
@@ -622,7 +704,8 @@ def get_home_portfolio_projects(lang: str, limit: int = 18) -> list[dict[str, An
             .all()
         )
         return _present_projects(rows, active_lang)
-    except SQLAlchemyError:
+    except SQLAlchemyError as exc:
+        _handle_catalog_db_error("catalog_query", exc)
         return []
 
 
@@ -650,6 +733,7 @@ def get_published_videos(
                 PortfolioCategory.deleted_at.is_(None),
                 or_(
                     PortfolioProject.video_media_path.isnot(None),
+                    PortfolioProject.video_cloudinary_url.isnot(None),
                     PortfolioProject.external_embed_url.isnot(None),
                 ),
             )
@@ -665,7 +749,8 @@ def get_published_videos(
         if include_unavailable:
             return items
         return [item for item in items if item["video_url"] or item["external_embed_url"]]
-    except SQLAlchemyError:
+    except SQLAlchemyError as exc:
+        _handle_catalog_db_error("catalog_query", exc)
         return []
 
 
@@ -753,7 +838,8 @@ def get_paginated_portfolio(
         )
         items, pagination = _paginate_query(query, page, per_page)
         return _present_projects(items, active_lang), pagination
-    except SQLAlchemyError:
+    except SQLAlchemyError as exc:
+        _handle_catalog_db_error("catalog_paginated_query", exc)
         empty_page = PaginationInfo(1, per_page, 0, 1, False, False, None, None)
         return [], empty_page
 
@@ -808,7 +894,8 @@ def get_published_project_detail(
         )
         presented = _present_projects([project, *related_rows], active_lang)
         return presented[0], presented[1:]
-    except SQLAlchemyError:
+    except SQLAlchemyError as exc:
+        _handle_catalog_db_error("catalog_detail_query", exc)
         return None, []
 
 

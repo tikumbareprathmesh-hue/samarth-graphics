@@ -86,7 +86,11 @@ def test_health_endpoints_ok_and_failure_mode(app, client, monkeypatch):
     """Health endpoints return 200 when DB is up and sanitized 503 on failure."""
     res = client.get("/health")
     assert res.status_code == 200
-    assert res.get_json() == {"status": "ok", "database": "connected"}
+    assert res.get_json() == {"status": "ok"}
+
+    db_res = client.get("/health/db")
+    assert db_res.status_code == 200
+    assert db_res.get_json() == {"status": "ok", "database": "connected"}
 
     api_res = client.get("/api/health")
     assert api_res.status_code == 200
@@ -96,7 +100,7 @@ def test_health_endpoints_ok_and_failure_mode(app, client, monkeypatch):
         "app.routes.main.check_database_health",
         lambda: (False, "unavailable"),
     )
-    degraded = client.get("/health")
+    degraded = client.get("/health/db")
     assert degraded.status_code == 503
     payload = degraded.get_json()
     assert payload == {"status": "degraded", "database": "unavailable"}

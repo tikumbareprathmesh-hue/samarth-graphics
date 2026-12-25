@@ -22,4 +22,7 @@ RUN mkdir -p instance uploads instance/logs
 
 EXPOSE 8000
 
-CMD ["sh", "-c", "flask db upgrade && flask seed-rbac && flask seed-portfolio && exec gunicorn run:app --bind 0.0.0.0:${PORT} --workers 1 --threads 4 --timeout 120"]
+# Run migrations via Render Pre-Deploy Command (or keep `flask db upgrade` here
+# only if pre-deploy is unavailable). Seed commands are intentionally NOT run on
+# every cold start to keep startup fast and avoid unnecessary DB queries.
+CMD ["sh", "-c", "exec gunicorn run:app --bind 0.0.0.0:${PORT} --workers 1 --threads 4 --timeout 120 --access-logfile - --error-logfile -"]

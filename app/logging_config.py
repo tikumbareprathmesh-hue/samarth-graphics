@@ -19,7 +19,7 @@ _HANDLER_TAG = "_samarth_managed"
 _SENSITIVE_PATTERNS: tuple[tuple[re.Pattern[str], str], ...] = (
     (
         re.compile(
-            r"(?i)(secret_key|password|passwd|pwd|mail_password|smtp_password|smtp_pass|csrf_token|token|authorization)\s*[:=]\s*([^\s,;'\"]+)"
+            r"(?i)(secret_key|password|passwd|pwd|mail_password|smtp_password|smtp_pass|csrf_token|token|authorization|api_secret|cloudinary_api_secret|cloudinary_url|database_url)\s*[:=]\s*([^\s,;'\"]+)"
         ),
         r"\1=[REDACTED]",
     ),

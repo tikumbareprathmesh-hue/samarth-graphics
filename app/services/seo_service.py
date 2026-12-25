@@ -262,7 +262,10 @@ def resolve_public_seo_context(lang: str) -> dict[str, Any]:
         for row in rows:
             og_url = None
             if row.og_image_asset and row.og_image_asset.deleted_at is None:
-                rel = resolve_public_media_url(row.og_image_asset.asset_key)
+                rel = resolve_public_media_url(
+                    row.og_image_asset.asset_key,
+                    cloudinary_url=row.og_image_asset.cloudinary_url,
+                )
                 if rel:
                     og_url = rel
             out[row.page_key] = {
@@ -278,7 +281,23 @@ def resolve_public_seo_context(lang: str) -> dict[str, Any]:
 
     try:
         all_pages = get_cached(f"seo_pages_{active_lang}", _compute)
-    except Exception:
+    except Exception as exc:
+        from flask import current_app
+        from sqlalchemy.exc import SQLAlchemyError
+
+        if isinstance(exc, SQLAlchemyError):
+            try:
+                db.session.rollback()
+            except SQLAlchemyError:
+                pass
+        try:
+            current_app.logger.error(
+                "SEO settings query failed for lang=%s: %s",
+                active_lang,
+                exc.__class__.__name__,
+            )
+        except RuntimeError:
+            pass
         all_pages = {}
 
     current_page_key = _endpoint_to_seo_page_key(request.endpoint)
@@ -359,9 +378,19 @@ def build_page_json_ld(
     if profile.get("short_description"):
         org["description"] = profile["short_description"]
     if profile.get("logo_url"):
-        org["logo"] = base_root + profile["logo_url"]
+        logo_url = profile["logo_url"]
+        org["logo"] = (
+            logo_url
+            if logo_url.startswith(("http://", "https://"))
+            else base_root + logo_url
+        )
     if profile.get("owner_photo_url"):
-        org["image"] = base_root + profile["owner_photo_url"]
+        owner_url = profile["owner_photo_url"]
+        org["image"] = (
+            owner_url
+            if owner_url.startswith(("http://", "https://"))
+            else base_root + owner_url
+        )
     if profile.get("contact_phone"):
         org["telephone"] = profile["contact_phone"]
     if profile.get("contact_email"):

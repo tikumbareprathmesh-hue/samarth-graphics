@@ -8,6 +8,7 @@ from flask import current_app, jsonify, render_template, request
 from flask_wtf.csrf import CSRFError
 from werkzeug.exceptions import HTTPException
 
+from app.extensions import DatabaseUnavailableError
 from app.services.i18n import translate
 
 if TYPE_CHECKING:
@@ -115,6 +116,25 @@ def register_error_handlers(app: Flask) -> None:
             translate("errors.429_title"),
             translate("errors.429_message"),
         )
+
+    @app.errorhandler(DatabaseUnavailableError)
+    def handle_database_unavailable(error: DatabaseUnavailableError):
+        current_app.logger.error(
+            "Database unavailable while handling %s %s: %s",
+            request.method,
+            request.path,
+            error,
+        )
+        body, code = _error_response(
+            503,
+            "Service Temporarily Unavailable",
+            "Our database is temporarily unavailable. Please wait a few seconds and refresh the page. Your published posts have not been deleted.",
+        )
+        from flask import make_response
+
+        resp = make_response(body, code)
+        resp.headers["Retry-After"] = "5"
+        return resp
 
     @app.errorhandler(500)
     def handle_internal_error(error: Exception):
