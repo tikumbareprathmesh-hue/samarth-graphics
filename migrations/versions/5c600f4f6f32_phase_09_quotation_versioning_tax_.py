@@ -118,9 +118,9 @@ def upgrade():
 
     op.execute(
         "UPDATE quotations SET "
-        "is_latest = CASE WHEN status = 'Revised' THEN 0 ELSE 1 END, "
-        "tax_enabled = CASE WHEN tax_mode IN ('exclusive', 'inclusive') AND tax_rate > 0 THEN 1 ELSE 0 END, "
-        "taxable_amount = MAX(0, subtotal - discount_amount)"
+        "is_latest = CASE WHEN status = 'Revised' THEN FALSE ELSE TRUE END, "
+        "tax_enabled = CASE WHEN tax_mode IN ('exclusive', 'inclusive') AND tax_rate > 0 THEN TRUE ELSE FALSE END, "
+        "taxable_amount = CASE WHEN subtotal - discount_amount > 0 THEN subtotal - discount_amount ELSE 0 END"
     )
     op.execute(
         "UPDATE quotation_items SET taxable_amount = line_total WHERE taxable_amount = 0"

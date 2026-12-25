@@ -28,7 +28,7 @@ def upgrade():
     )
     op.execute(
         "UPDATE portfolio_projects SET published_at = updated_at "
-        "WHERE is_published = 1 AND published_at IS NULL"
+        "WHERE is_published = TRUE AND published_at IS NULL"
     )
     op.create_table(
         "portfolio_likes",
