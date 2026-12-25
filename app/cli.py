@@ -14,7 +14,6 @@ from app.extensions import db
 from app.services.backup_service import create_sqlite_backup
 from app.services.seed_service import (
     create_superadmin,
-    seed_demo_portfolio,
     seed_portfolio_catalog,
     seed_rbac,
 )
@@ -121,14 +120,6 @@ def register_cli_commands(app: Flask) -> None:
             f"services={counts['services_created']}, "
             f"portfolio_categories={counts['portfolio_categories_created']}, "
             f"settings_updated={counts['settings_created']}"
-        )
-
-    @app.cli.command("seed-demo")
-    def seed_demo_command() -> None:
-        """Idempotently populate demo showcase posts when portfolio is empty."""
-        counts = seed_demo_portfolio()
-        click.echo(
-            f"Demo portfolio seed complete: projects_created={counts['projects_created']}"
         )
 
     @app.cli.command("generate-video-thumbnails")

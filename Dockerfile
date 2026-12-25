@@ -22,4 +22,4 @@ RUN mkdir -p instance uploads instance/logs
 
 EXPOSE 8000
 
-CMD ["sh", "-c", "flask db upgrade && flask seed-rbac && flask seed-portfolio && flask seed-demo && exec gunicorn run:app --bind 0.0.0.0:${PORT} --workers 1 --threads 4 --timeout 120"]
+CMD ["sh", "-c", "flask db upgrade && flask seed-rbac && flask seed-portfolio && exec gunicorn run:app --bind 0.0.0.0:${PORT} --workers 1 --threads 4 --timeout 120"]
