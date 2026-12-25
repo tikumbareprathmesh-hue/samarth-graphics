@@ -362,9 +362,15 @@ def get_dashboard_analytics(
         month_start_dt = datetime(
             six_months_ago_year, six_months_ago_month, 1, tzinfo=timezone.utc
         )
+        dialect_name = db.session.get_bind().dialect.name
+        ym_expr = (
+            func.to_char(Enquiry.created_at, "YYYY-MM")
+            if dialect_name == "postgresql"
+            else func.strftime("%Y-%m", Enquiry.created_at)
+        )
         month_rows = (
             db.session.query(
-                func.strftime("%Y-%m", Enquiry.created_at).label("ym"),
+                ym_expr.label("ym"),
                 func.count(Enquiry.id),
             )
             .filter(
@@ -372,7 +378,7 @@ def get_dashboard_analytics(
                 Enquiry.created_at >= month_start_dt,
                 Enquiry.created_at < end_dt,
             )
-            .group_by("ym")
+            .group_by(ym_expr)
             .all()
         )
         month_map = {str(row[0]): int(row[1]) for row in month_rows}
