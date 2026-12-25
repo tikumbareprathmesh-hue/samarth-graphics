@@ -51,7 +51,10 @@ def upgrade():
     existing = set(sa.inspect(bind).get_table_names())
     for table_name in _OBSOLETE_TABLES:
         if table_name in existing:
-            op.drop_table(table_name)
+            if bind.dialect.name == "postgresql":
+                op.execute(sa.text(f'DROP TABLE IF EXISTS "{table_name}" CASCADE'))
+            else:
+                op.drop_table(table_name)
 
 
 def downgrade():
