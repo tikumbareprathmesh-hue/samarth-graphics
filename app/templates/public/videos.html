@@ -1,0 +1,89 @@
+{% extends "base.html" %}
+{% from "components/macros.html" import breadcrumbs, empty_state, pagination_bar, section_heading, video_player %}
+
+{% block title %}{{ t('videos.page_title') }}{% endblock %}
+{% block meta_description %}{{ t('videos.meta_description') }}{% endblock %}
+
+{% block breadcrumbs %}
+{{ breadcrumbs([
+    {'label': t('nav.home'), 'href': url_for('main.index', lang_code=current_lang)},
+    {'label': t('nav.videos')}
+], t('nav.breadcrumb_label')) }}
+{% endblock %}
+
+{% block content %}
+<section class="section">
+    <div class="container stack-lg">
+        {{ section_heading(
+            title=t('videos.heading'),
+            eyebrow=t('videos.eyebrow'),
+            lead=t('videos.lead'),
+            display=true
+        ) }}
+
+        {% if videos %}
+        <div class="video-grid">
+            {% for vproj in videos %}
+            <article class="video-card">
+                {{ video_player(
+                    video_url=vproj.video_url,
+                    video_mime_type=vproj.video_mime_type,
+                    external_embed_url=vproj.external_embed_url,
+                    title=vproj.title,
+                    poster_url=vproj.video_poster_url or (vproj.cover_media.url if vproj.cover_media else none),
+                    thumb_url=vproj.video_thumb_url or (vproj.cover_media.thumb_url if vproj.cover_media else none),
+                    watch_label=t('videos.watch_video'),
+                    unavailable_title=t('videos.unavailable_title'),
+                    unavailable_body=t('videos.unavailable_body')
+                ) }}
+                <div class="video-card__body">
+                    <div class="service-item__meta">
+                        <span class="tag-badge">{{ vproj.category_name }}</span>
+                        <span class="tag-badge tag-badge--gold">Video</span>
+                    </div>
+                    <h2 class="video-card__title">
+                        <a href="{{ url_for('portfolio.detail', lang_code=current_lang, slug=vproj.slug) }}">{{ vproj.title }}</a>
+                    </h2>
+                    <p class="service-item__desc">{{ vproj.short_description | truncate(150) }}</p>
+                    <div class="service-item__footer">
+                        <a href="{{ url_for('portfolio.detail', lang_code=current_lang, slug=vproj.slug) }}" class="btn btn--outline btn--sm">
+                            {{ t('actions.view_details') }}
+                        </a>
+                        <button type="button"
+                                class="post-like-button"
+                                data-post-like
+                                data-state-url="{{ url_for('portfolio.like_state', project_id=vproj.id) }}"
+                                data-like-url="{{ url_for('portfolio.update_like', project_id=vproj.id) }}"
+                                data-csrf-token="{{ csrf_token() }}"
+                                aria-pressed="false"
+                                aria-label="{{ 'आवडले' if current_lang == 'mr' else 'Like this post' }}">
+                            <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20.8 4.6a5.5 5.5 0 0 0-7.8 0L12 5.7l-1.1-1.1a5.5 5.5 0 0 0-7.8 7.8l1.1 1.1L12 21l7.8-7.5 1.1-1.1a5.5 5.5 0 0 0-.1-7.8z"></path></svg>
+                            <span data-like-count aria-live="polite" aria-atomic="true">{{ vproj.likes_count }}</span>
+                            <span data-like-label>{{ 'आवडले' if current_lang == 'mr' else 'Liked' }}</span>
+                        </button>
+                    </div>
+                </div>
+            </article>
+            {% endfor %}
+        </div>
+        {{ pagination_bar(
+            pagination,
+            'portfolio.videos',
+            current_lang,
+            none,
+            none,
+            t('actions.previous'),
+            t('actions.next'),
+            t('nav.pagination_label')
+        ) }}
+        {% else %}
+        {{ empty_state(
+            title=t('home.videos_empty_title'),
+            body=t('home.videos_empty_body'),
+            cta_label=t('actions.view_all_projects'),
+            cta_href=url_for('portfolio.index', lang_code=current_lang)
+        ) }}
+        {% endif %}
+    </div>
+</section>
+{% endblock %}

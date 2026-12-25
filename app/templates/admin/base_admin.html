@@ -1,0 +1,151 @@
+{% from "admin/_icons.html" import icon %}
+<!DOCTYPE html>
+<html lang="{{ admin_active_lang | default('en') }}" dir="ltr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="robots" content="noindex, nofollow">
+    <meta name="csrf-token" content="{{ csrf_token() }}">
+    <title>{% block title %}Administration{% endblock %} — {{ site_brand_name }}</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/admin.css') }}">
+    {% block head %}{% endblock %}
+</head>
+<body>
+{% block shell %}
+<a href="#admin-main" class="admin-skip-link">Skip to admin workspace</a>
+
+<div class="adm-shell" data-admin-shell data-drawer-open="false" data-sidebar-collapsed="false">
+    <div class="adm-sidebar-backdrop" data-admin-backdrop aria-hidden="true"></div>
+
+    <aside class="adm-sidebar" id="admin-sidebar" aria-label="Administration navigation">
+        <div>
+            <div class="adm-sidebar-head">
+                <a href="{{ url_for('admin.dashboard') }}" class="adm-sidebar-brand">
+                    <img src="{{ url_for('static', filename='images/samarth.jpg') }}" alt="{{ site_brand_name }}" class="adm-brand-logo">
+                    <span class="adm-brand-text">
+                        <span class="adm-brand-name">{{ site_brand_name }}</span>
+                        <span class="adm-brand-sub">Studio Admin</span>
+                    </span>
+                </a>
+                <button
+                    type="button"
+                    class="adm-sidebar-collapse-btn"
+                    data-sidebar-collapse
+                    aria-expanded="true"
+                    aria-label="Collapse sidebar navigation"
+                    title="Collapse sidebar"
+                >
+                    {{ icon('collapse') }}
+                </button>
+                <button
+                    type="button"
+                    class="adm-sidebar-close-btn"
+                    data-admin-menu-close
+                    aria-label="Close navigation drawer"
+                >
+                    {{ icon('close') }}
+                </button>
+            </div>
+
+            <nav class="adm-nav" aria-label="Studio modules">
+                {% for item in admin_nav_modules %}
+                    <div class="adm-nav-group">
+                        <a
+                            href="{{ item.href }}"
+                            class="adm-nav-link{% if item.active %} is-active{% endif %}"
+                            {% if item.active and not item.children %}aria-current="page"{% endif %}
+                            title="{{ item.label }}"
+                        >
+                            <span class="adm-nav-item-main">
+                                {{ icon(item.icon) }}
+                                <span class="adm-nav-text">{{ item.label }}</span>
+                            </span>
+                        </a>
+
+                        {% if item.children %}
+                        <div class="adm-nav-sub">
+                            {% for child in item.children %}
+                            <a
+                                href="{{ child.href }}"
+                                class="adm-nav-sublink{% if child.active %} is-active{% endif %}"
+                                {% if child.active %}aria-current="page"{% endif %}
+                            >
+                                {{ child.label }}
+                            </a>
+                            {% endfor %}
+                        </div>
+                        {% endif %}
+                    </div>
+                {% endfor %}
+            </nav>
+        </div>
+
+        <div class="adm-sidebar-foot">
+            {% if current_admin %}
+            <div class="adm-sidebar-user">
+                <div class="adm-sidebar-user-name">{{ current_admin.full_name }}</div>
+                <div class="adm-sidebar-user-role">{{ admin_roles | join(', ') or 'Administrator' }}</div>
+            </div>
+            {% endif %}
+            <div class="adm-sidebar-actions">
+                <form method="post" action="{{ url_for('admin.logout') }}">
+                    {{ admin_logout_form.hidden_tag() }}
+                    <button type="submit" class="adm-btn adm-btn-ghost-dark adm-btn-sm" title="Sign Out">
+                        {{ icon('logout') }}
+                        <span class="adm-sidebar-actions-label">Logout</span>
+                    </button>
+                </form>
+            </div>
+        </div>
+    </aside>
+
+    <div class="adm-main-col">
+        <header class="adm-topbar">
+            <div class="adm-topbar-left">
+                <button
+                    type="button"
+                    class="adm-menu-open-btn"
+                    data-admin-menu-open
+                    aria-controls="admin-sidebar"
+                    aria-expanded="false"
+                    aria-label="Open navigation menu"
+                >
+                    {{ icon('menu') }}
+                </button>
+                <h1 class="adm-topbar-title">{% block topbar_title %}Admin Workspace{% endblock %}</h1>
+            </div>
+
+            <div class="adm-topbar-right">
+                {% if admin_roles %}
+                    {% for rname in admin_roles %}
+                        <span class="adm-role-chip">{{ rname }}</span>
+                    {% endfor %}
+                {% endif %}
+                <a href="{{ url_for('main.index', lang_code='en') }}" class="adm-btn adm-btn-outline adm-btn-sm">
+                    Public Website
+                </a>
+            </div>
+        </header>
+
+        <main id="admin-main" class="adm-content" tabindex="-1">
+            {% with messages = get_flashed_messages(with_categories=true) %}
+                {% if messages %}
+                    <div class="adm-alerts" role="status" aria-live="polite">
+                        {% for category, message in messages %}
+                            <div class="adm-alert adm-alert-{{ category if category in ['success', 'warning', 'error', 'info'] else 'info' }}">
+                                {{ message }}
+                            </div>
+                        {% endfor %}
+                    </div>
+                {% endif %}
+            {% endwith %}
+
+            {% block content %}{% endblock %}
+        </main>
+    </div>
+</div>
+{% endblock %}
+
+<script type="module" src="{{ url_for('static', filename='js/admin.js') }}"></script>
+</body>
+</html>

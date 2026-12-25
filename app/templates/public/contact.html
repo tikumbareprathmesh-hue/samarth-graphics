@@ -1,0 +1,143 @@
+{% extends "base.html" %}
+{% from "components/macros.html" import alert_banner, breadcrumbs, section_heading, wtforms_input, wtforms_select, wtforms_textarea %}
+
+{% block title %}{{ t('contact.page_title') }}{% endblock %}
+{% block meta_description %}{{ t('contact.meta_description') }}{% endblock %}
+
+{% set intro_cms = cms_sections.get('intro') if cms_sections else none %}
+
+{% block breadcrumbs %}
+{{ breadcrumbs([
+    {'label': t('nav.home'), 'href': url_for('main.index', lang_code=current_lang)},
+    {'label': t('nav.contact')}
+], t('nav.breadcrumb_label')) }}
+{% endblock %}
+
+{% block content %}
+<section class="section">
+    <div class="container stack-lg">
+        {{ section_heading(
+            title=intro_cms.title if intro_cms and intro_cms.title else t('contact.heading'),
+            eyebrow=intro_cms.eyebrow if intro_cms and intro_cms.eyebrow else t('contact.eyebrow'),
+            lead=intro_cms.body if intro_cms and intro_cms.body else t('contact.lead'),
+            display=true
+        ) }}
+
+        <div class="grid-editorial">
+            <form method="post"
+                  action="{{ url_for('main.contact', lang_code=current_lang) }}"
+                  class="editorial-frame stack-md"
+                  data-public-enquiry-form
+                  novalidate>
+                <h2>{{ t('contact.form_heading') }}</h2>
+                {{ form.hidden_tag() }}
+                <div class="hp-field" aria-hidden="true">
+                    <label for="{{ form.website_hp.id }}">Website</label>
+                    <input type="text" id="{{ form.website_hp.id }}" name="{{ form.website_hp.name }}" tabindex="-1" autocomplete="off">
+                </div>
+
+                {% if form_error_message %}
+                {{ alert_banner('error', t('errors.400_title'), form_error_message, t('actions.dismiss'), dismissible=false) }}
+                {% endif %}
+
+                <div class="form-grid form-grid--2col">
+                    {{ wtforms_input(form.full_name, t('forms.full_name'), t('forms.full_name_ph'), required=true, required_text=t('forms.required_indicator')) }}
+                    {{ wtforms_input(form.phone, t('forms.phone'), t('forms.phone_ph'), input_type='tel', required=true, required_text=t('forms.required_indicator')) }}
+                </div>
+
+                <div class="form-grid form-grid--2col">
+                    {{ wtforms_input(form.email, t('forms.email'), t('forms.email_ph'), input_type='email', required=true, required_text=t('forms.required_indicator')) }}
+                    {{ wtforms_select(form.contact_preference, t('forms.contact_preference'), required=true, required_text=t('forms.required_indicator')) }}
+                </div>
+
+                {{ wtforms_input(form.subject, t('forms.subject'), t('forms.subject_ph'), required=true, required_text=t('forms.required_indicator')) }}
+                {{ wtforms_textarea(form.message, t('forms.message'), t('forms.message_ph'), rows=5, required=true, required_text=t('forms.required_indicator')) }}
+
+                <div class="cluster">
+                    <button type="submit" class="btn btn--primary">{{ t('actions.submit_enquiry') }}</button>
+                </div>
+            </form>
+
+            <aside class="editorial-frame stack-md">
+                <h2>{{ t('contact.details_heading') }}</h2>
+                {% if business_settings and (business_settings.owner_name or business_settings.contact_phone or business_settings.contact_email or business_settings.business_address or business_settings.whatsapp_url or business_settings.business_hours) %}
+                <ul class="info-list">
+                    {% if business_settings.owner_name %}
+                    <li class="info-list__item">
+                        <span class="info-list__label">{{ t('contact.owner_label') }}</span>
+                        <span class="info-list__val">{{ business_settings.owner_name }}</span>
+                    </li>
+                    {% endif %}
+                    {% if business_settings.contact_phone %}
+                    <li class="info-list__item">
+                        <span class="info-list__label">{{ t('contact.phone_label') }}</span>
+                        <a class="info-list__val" href="tel:{{ business_settings.contact_phone | replace(' ', '') }}">{{ business_settings.contact_phone }}</a>
+                        {% if business_settings.secondary_phone %}
+                        <a class="info-list__val" href="tel:{{ business_settings.secondary_phone | replace(' ', '') }}">{{ business_settings.secondary_phone }}</a>
+                        {% endif %}
+                    </li>
+                    {% endif %}
+                    {% if business_settings.contact_email %}
+                    <li class="info-list__item">
+                        <span class="info-list__label">{{ t('contact.email_label') }}</span>
+                        <a class="info-list__val" href="mailto:{{ business_settings.contact_email }}">{{ business_settings.contact_email }}</a>
+                        {% if business_settings.secondary_email %}
+                        <a class="info-list__val" href="mailto:{{ business_settings.secondary_email }}">{{ business_settings.secondary_email }}</a>
+                        {% endif %}
+                    </li>
+                    {% endif %}
+                    {% if business_settings.business_address %}
+                    <li class="info-list__item">
+                        <span class="info-list__label">{{ t('contact.address_label') }}</span>
+                        <span class="info-list__val">{{ business_settings.business_address }}</span>
+                        {% if business_settings.map_link %}
+                        <a href="{{ business_settings.map_link }}" target="_blank" rel="noopener noreferrer" class="btn btn--outline btn--sm">
+                            {{ t('actions.get_directions') }}
+                        </a>
+                        {% endif %}
+                    </li>
+                    {% endif %}
+                    {% if business_settings.business_hours %}
+                    <li class="info-list__item">
+                        <span class="info-list__label">{{ t('contact.hours_label') }}</span>
+                        <span class="info-list__val">{{ business_settings.business_hours }}</span>
+                    </li>
+                    {% endif %}
+                    {% if business_settings.whatsapp_url %}
+                    <li class="info-list__item">
+                        <span class="info-list__label">{{ t('contact.whatsapp_label') }}</span>
+                        <a href="{{ business_settings.whatsapp_url }}" target="_blank" rel="noopener noreferrer" class="btn btn--secondary btn--sm">
+                            {{ t('actions.whatsapp_now') }}
+                        </a>
+                    </li>
+                    {% endif %}
+                    {% if business_settings.socials %}
+                    <li class="info-list__item">
+                        <span class="info-list__label">{{ t('contact.social_label') }}</span>
+                        <div class="cluster">
+                            {% for social in business_settings.socials %}
+                            <a href="{{ social.url }}" target="_blank" rel="noopener noreferrer" class="btn btn--outline btn--sm">{{ social.label }}</a>
+                            {% endfor %}
+                        </div>
+                    </li>
+                    {% endif %}
+                </ul>
+                <div class="cluster">
+                    {% if business_settings.contact_phone %}
+                    <a href="tel:{{ business_settings.contact_phone | replace(' ', '') }}" class="btn btn--primary btn--sm">{{ t('actions.call_now') }}</a>
+                    {% endif %}
+                    {% if business_settings.whatsapp_url %}
+                    <a href="{{ business_settings.whatsapp_url }}" target="_blank" rel="noopener noreferrer" class="btn btn--secondary btn--sm">{{ t('actions.whatsapp_now') }}</a>
+                    {% endif %}
+                    {% if business_settings.map_link %}
+                    <a href="{{ business_settings.map_link }}" target="_blank" rel="noopener noreferrer" class="btn btn--outline btn--sm">{{ t('actions.get_directions') }}</a>
+                    {% endif %}
+                </div>
+                {% else %}
+                <p class="service-item__desc">{{ t('contact.unconfigured_notice') }}</p>
+                {% endif %}
+            </aside>
+        </div>
+    </div>
+</section>
+{% endblock %}

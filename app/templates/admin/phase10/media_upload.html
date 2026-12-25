@@ -1,0 +1,95 @@
+{% extends "admin/base_admin.html" %}
+
+{% block title %}Upload Media Asset{% endblock %}
+{% block topbar_title %}Upload Verified Media Asset{% endblock %}
+
+{% block content %}
+<nav class="adm-breadcrumbs" aria-label="Breadcrumb">
+    <a href="{{ url_for('admin.dashboard') }}">Dashboard</a>
+    <span aria-hidden="true">/</span>
+    <a href="{{ url_for('admin.media_list') }}">Media Library</a>
+    <span aria-hidden="true">/</span>
+    <span aria-current="page">Upload Asset</span>
+</nav>
+
+<div class="adm-page-head">
+    <div>
+        <h2>Upload Brand, Banner, CMS or SEO Media</h2>
+        <p class="adm-page-subtitle">
+            Only genuine JPEG, PNG, and WebP files (plus validated ICO strictly for Favicon assets) are accepted. SVGs and executables are rejected.
+        </p>
+    </div>
+    <div class="adm-head-actions">
+        <a href="{{ url_for('admin.media_list') }}" class="adm-btn adm-btn-outline adm-btn-sm">Back to Media Library</a>
+    </div>
+</div>
+
+<form method="post" action="{{ url_for('admin.media_upload') }}" enctype="multipart/form-data" data-unsaved-guard novalidate>
+    {{ form.hidden_tag() }}
+
+    <section class="adm-panel">
+        <div class="adm-panel-head">
+            <h3 class="adm-panel-title">Asset File &amp; Classification</h3>
+        </div>
+        <div class="adm-bilingual-grid">
+            <div class="adm-field">
+                <label class="adm-label" for="{{ form.category.id }}">{{ form.category.label.text }}</label>
+                {{ form.category(class="adm-select") }}
+                {% for err in form.category.errors %}<p class="adm-field-error">{{ err }}</p>{% endfor %}
+            </div>
+            <div class="adm-field">
+                <label class="adm-label" for="{{ form.image_file.id }}">{{ form.image_file.label.text }}</label>
+                {{ form.image_file(class="adm-input") }}
+                <p class="adm-field-hint">UUID filename is assigned automatically. EXIF metadata is stripped on public copies.</p>
+                {% for err in form.image_file.errors %}<p class="adm-field-error">{{ err }}</p>{% endfor %}
+            </div>
+        </div>
+    </section>
+
+    <section class="adm-panel">
+        <div class="adm-panel-head">
+            <h3 class="adm-panel-title">Bilingual Accessibility &amp; Captions</h3>
+        </div>
+        <div class="adm-check-group">
+            <label class="adm-check-row" for="{{ form.is_decorative.id }}">
+                {{ form.is_decorative(**{"data-decorative-toggle": "1"}) }}
+                <span>{{ form.is_decorative.label.text }}</span>
+            </label>
+        </div>
+        <div class="adm-bilingual-grid">
+            <div class="adm-field">
+                <label class="adm-label" for="{{ form.alt_text_en.id }}">{{ form.alt_text_en.label.text }}</label>
+                {{ form.alt_text_en(class="adm-input", **{"data-alt-text-field": "1"}) }}
+                {% for err in form.alt_text_en.errors %}<p class="adm-field-error">{{ err }}</p>{% endfor %}
+            </div>
+            <div class="adm-field">
+                <label class="adm-label" for="{{ form.alt_text_mr.id }}">{{ form.alt_text_mr.label.text }}</label>
+                {{ form.alt_text_mr(class="adm-input adm-input-mr", **{"data-alt-text-field": "1"}) }}
+                {% for err in form.alt_text_mr.errors %}<p class="adm-field-error">{{ err }}</p>{% endfor %}
+            </div>
+            <div class="adm-field">
+                <label class="adm-label" for="{{ form.caption_en.id }}">{{ form.caption_en.label.text }}</label>
+                {{ form.caption_en(class="adm-input") }}
+                {% for err in form.caption_en.errors %}<p class="adm-field-error">{{ err }}</p>{% endfor %}
+            </div>
+            <div class="adm-field">
+                <label class="adm-label" for="{{ form.caption_mr.id }}">{{ form.caption_mr.label.text }}</label>
+                {{ form.caption_mr(class="adm-input adm-input-mr") }}
+                {% for err in form.caption_mr.errors %}<p class="adm-field-error">{{ err }}</p>{% endfor %}
+            </div>
+        </div>
+    </section>
+
+    <div class="adm-sticky-savebar">
+        <span class="adm-field-hint">Non-decorative assets should include descriptive English alt text.</span>
+        <div class="adm-table-actions">
+            <a href="{{ url_for('admin.media_list') }}" class="adm-btn adm-btn-outline">Cancel</a>
+            <button type="submit" class="adm-btn adm-btn-primary">Upload Verified Asset</button>
+        </div>
+    </div>
+</form>
+{% endblock %}
+
+{% block extra_scripts %}
+<script type="module" src="{{ url_for('static', filename='js/admin_phase10.js') }}"></script>
+{% endblock %}

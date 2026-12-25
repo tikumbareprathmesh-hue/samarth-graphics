@@ -1,0 +1,75 @@
+{% extends "admin/base_admin.html" %}
+
+{% block title %}Preview {{ content.page_key }}.{{ content.section_key }}{% endblock %}
+{% block topbar_title %}CMS Content Preview{% endblock %}
+
+{% block content %}
+<nav class="adm-breadcrumbs" aria-label="Breadcrumb">
+    <a href="{{ url_for('admin.dashboard') }}">Dashboard</a>
+    <span aria-hidden="true">/</span>
+    <a href="{{ url_for('admin.cms_list') }}">Website CMS</a>
+    <span aria-hidden="true">/</span>
+    <span aria-current="page">Preview ({{ lang | upper }})</span>
+</nav>
+
+<div class="adm-page-head">
+    <div>
+        <h2>Section Preview — {{ content.page_key | title }} / {{ content.section_key }}</h2>
+        <p class="adm-page-subtitle">
+            Viewing <strong>{{ preview_mode | upper }}</strong> snapshot in {{ 'Marathi (मराठी)' if lang == 'mr' else 'English' }}. Draft content never renders to public visitors.
+        </p>
+    </div>
+    <div class="adm-head-actions">
+        <a href="{{ url_for('admin.cms_preview', content_id=content.id, lang='en', mode=preview_mode) }}" class="adm-btn {{ 'adm-btn-dark' if lang == 'en' else 'adm-btn-outline' }} adm-btn-sm">English</a>
+        <a href="{{ url_for('admin.cms_preview', content_id=content.id, lang='mr', mode=preview_mode) }}" class="adm-btn {{ 'adm-btn-dark' if lang == 'mr' else 'adm-btn-outline' }} adm-btn-sm">Marathi (मराठी)</a>
+        {% if content.publish_status == 'published' and content.has_draft_changes %}
+        <a href="{{ url_for('admin.cms_preview', content_id=content.id, lang=lang, mode='draft' if preview_mode == 'published' else 'published') }}" class="adm-btn adm-btn-outline adm-btn-sm">
+            Compare {{ 'Live Published' if preview_mode == 'draft' else 'Staged Draft' }}
+        </a>
+        {% endif %}
+        {% if can_publish and (content.publish_status == 'draft' or content.has_draft_changes) %}
+        <form method="post" action="{{ url_for('admin.cms_publish', content_id=content.id) }}" data-confirm="Publish this content live on public website?">
+            {{ action_form.hidden_tag() }}
+            <button type="submit" class="adm-btn adm-btn-primary adm-btn-sm">Publish Now</button>
+        </form>
+        {% endif %}
+        {% if can_edit %}
+        <a href="{{ url_for('admin.cms_edit', content_id=content.id) }}" class="adm-btn adm-btn-dark adm-btn-sm">Back to Editor</a>
+        {% endif %}
+    </div>
+</div>
+
+<article class="adm-panel adm-panel-narrow" lang="{{ lang }}">
+    {% if rendered_section %}
+        {% if rendered_section.eyebrow %}
+        <p class="adm-kpi-label">{{ rendered_section.eyebrow }}</p>
+        {% endif %}
+        {% if rendered_section.title %}
+        <h2>{{ rendered_section.title }}</h2>
+        {% endif %}
+        {% for para in rendered_section.paragraphs %}
+        <p class="adm-preview-para">{{ para }}</p>
+        {% endfor %}
+        {% if rendered_section.media_url %}
+        <figure class="adm-preview-media">
+            <img src="{{ rendered_section.media_url }}" alt="{{ rendered_section.media_alt }}">
+            {% if rendered_section.media_caption %}
+            <figcaption class="adm-help">{{ rendered_section.media_caption }}</figcaption>
+            {% endif %}
+        </figure>
+        {% endif %}
+        {% if rendered_section.primary_cta_label or rendered_section.secondary_cta_label %}
+        <div class="adm-head-actions adm-help-spaced">
+            {% if rendered_section.primary_cta_label %}
+            <span class="adm-btn adm-btn-primary adm-btn-sm">{{ rendered_section.primary_cta_label }} ({{ rendered_section.primary_cta_url or '#' }})</span>
+            {% endif %}
+            {% if rendered_section.secondary_cta_label %}
+            <span class="adm-btn adm-btn-outline adm-btn-sm">{{ rendered_section.secondary_cta_label }} ({{ rendered_section.secondary_cta_url or '#' }})</span>
+            {% endif %}
+        </div>
+        {% endif %}
+    {% else %}
+    <div class="adm-empty-state">No previewable text or media configured for this snapshot yet.</div>
+    {% endif %}
+</article>
+{% endblock %}

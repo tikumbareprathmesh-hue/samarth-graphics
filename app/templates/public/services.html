@@ -1,0 +1,120 @@
+{% extends "base.html" %}
+{% from "components/macros.html" import breadcrumbs, empty_state, pagination_bar, section_heading, service_icon %}
+
+{% block title %}{{ t('services.page_title') }}{% endblock %}
+{% block meta_description %}{{ t('services.meta_description') }}{% endblock %}
+
+{% block breadcrumbs %}
+{{ breadcrumbs([
+    {'label': t('nav.home'), 'href': url_for('main.index', lang_code=current_lang)},
+    {'label': t('nav.services')}
+], t('nav.breadcrumb_label')) }}
+{% endblock %}
+
+{% block content %}
+<section class="section">
+    <div class="container stack-lg">
+        {{ section_heading(
+            title=t('services.heading'),
+            eyebrow=t('services.eyebrow'),
+            lead=t('services.lead'),
+            display=true
+        ) }}
+
+        <div class="filter-bar">
+            <div class="filter-pills" role="navigation" aria-label="{{ t('actions.filter') }}">
+                <a href="{{ url_for('services.index', lang_code=current_lang, q=search_query or none) }}"
+                   class="filter-pill {% if not active_domain and not active_category %}filter-pill--active{% endif %}">
+                    {{ t('actions.all_categories') }}
+                </a>
+                {% for cat in categories %}
+                <a href="{{ url_for('services.index', lang_code=current_lang, category=cat.slug, domain=active_domain, q=search_query or none) }}"
+                   class="filter-pill {% if active_category == cat.slug %}filter-pill--active{% endif %}">
+                    {{ cat.name }}
+                </a>
+                {% endfor %}
+            </div>
+
+            <form method="get" action="{{ url_for('services.index', lang_code=current_lang) }}" class="search-row">
+                {% if active_category %}
+                <input type="hidden" name="category" value="{{ active_category }}">
+                {% endif %}
+                {% if active_domain %}
+                <input type="hidden" name="domain" value="{{ active_domain }}">
+                {% endif %}
+                <label for="services-search" class="sr-only">{{ t('services.search_placeholder') }}</label>
+                <input id="services-search"
+                       type="search"
+                       name="q"
+                       value="{{ search_query }}"
+                       placeholder="{{ t('services.search_placeholder') }}"
+                       class="form-control">
+                <button type="submit" class="btn btn--secondary">{{ t('actions.search') }}</button>
+                {% if active_category or active_domain or search_query %}
+                <a href="{{ url_for('services.index', lang_code=current_lang) }}" class="btn btn--outline">
+                    {{ t('actions.clear_filters') }}
+                </a>
+                {% endif %}
+            </form>
+        </div>
+
+        {% if services %}
+        <div class="service-grid">
+            {% for svc in services %}
+            {% set svc_wa = service_whatsapp_url(svc.title) %}
+            <article class="service-item {% if svc.is_featured %}service-item--featured{% endif %}">
+                {% if svc.image_url %}
+                <div class="service-item__media">
+                    <img class="service-item__img" src="{{ svc.thumb_url or svc.image_url }}" alt="{{ svc.image_alt or svc.title }}" loading="lazy">
+                </div>
+                {% endif %}
+                <div class="service-item__body">
+                    <div class="service-item__head">
+                        {{ service_icon(svc.slug) }}
+                        <span class="tag-badge">{{ svc.category_name }}</span>
+                    </div>
+                    <h2 class="service-item__title">
+                        <a href="{{ url_for('services.detail', lang_code=current_lang, slug=svc.slug) }}">{{ svc.title }}</a>
+                    </h2>
+                    <p class="service-item__desc">{{ svc.short_description | truncate(180) }}</p>
+                    <div class="service-item__footer">
+                        {% if svc_wa %}
+                        <a href="{{ svc_wa }}" target="_blank" rel="noopener noreferrer" class="btn btn--primary btn--sm">
+                            {{ t('actions.enquire_whatsapp') }}
+                        </a>
+                        {% else %}
+                        <a href="{{ url_for('enquiries.quote', lang_code=current_lang, service=svc.slug) }}" class="btn btn--primary btn--sm">
+                            {{ t('actions.send_enquiry') }}
+                        </a>
+                        {% endif %}
+                        <a href="{{ url_for('services.detail', lang_code=current_lang, slug=svc.slug) }}" class="btn btn--outline btn--sm">
+                            {{ t('actions.view_details') }}
+                        </a>
+                    </div>
+                </div>
+            </article>
+            {% endfor %}
+        </div>
+
+        {{ pagination_bar(
+            pagination,
+            'services.index',
+            current_lang,
+            active_category,
+            search_query,
+            t('actions.previous'),
+            t('actions.next'),
+            t('nav.pagination_label'),
+            active_domain
+        ) }}
+        {% else %}
+        {{ empty_state(
+            title=t('services.empty_title'),
+            body=t('services.empty_body'),
+            cta_label=t('actions.request_quote'),
+            cta_href=url_for('enquiries.quote', lang_code=current_lang)
+        ) }}
+        {% endif %}
+    </div>
+</section>
+{% endblock %}

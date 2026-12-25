@@ -1,0 +1,239 @@
+{% extends "admin/base_admin.html" %}
+
+{% set page_heading = 'Edit Service' if is_edit else 'Add Service' %}
+
+{% block title %}{{ page_heading }}{% endblock %}
+{% block topbar_title %}{{ page_heading }}{% endblock %}
+
+{% block content %}
+<nav class="adm-breadcrumbs" aria-label="Breadcrumb">
+    <a href="{{ url_for('admin.dashboard') }}">Dashboard</a>
+    <span aria-hidden="true">/</span>
+    <a href="{{ url_for('admin.services_list') }}">Services</a>
+    <span aria-hidden="true">/</span>
+    <span aria-current="page">{{ 'Edit' if is_edit else 'Add New' }}</span>
+</nav>
+
+<div class="adm-page-head">
+    <div>
+        <h2>{{ page_heading }}</h2>
+        <p class="adm-page-subtitle">Configure bilingual copy, SEO tags, pricing indication, and cover photography.</p>
+    </div>
+    <div class="adm-head-actions">
+        <a href="{{ url_for('admin.services_list') }}" class="adm-btn adm-btn-outline adm-btn-sm">All Services</a>
+    </div>
+</div>
+
+{% if impact and (impact.enquiries_count or impact.projects_count) %}
+<div class="adm-alert adm-alert-info">
+    Historical Integrity Notice: This service is linked to {{ impact.enquiries_count }} enquiry record(s)
+    and {{ impact.projects_count }} portfolio project(s).
+    Editing or archiving keeps all historical records intact.
+</div>
+{% endif %}
+
+<form method="post" enctype="multipart/form-data" class="adm-form-layout" novalidate>
+    {{ form.hidden_tag() }}
+
+    <section class="adm-panel">
+        <div class="adm-panel-head">
+            <h3 class="adm-panel-title">Classification, Pricing & Publishing</h3>
+        </div>
+        <div class="adm-form-grid-3">
+            <div class="adm-field">
+                <label class="adm-label" for="{{ form.category_id.id }}">{{ form.category_id.label.text }}</label>
+                {{ form.category_id(class="adm-select") }}
+                {% for err in form.category_id.errors %}<p class="adm-field-error">{{ err }}</p>{% endfor %}
+            </div>
+
+            <div class="adm-field">
+                <label class="adm-label" for="{{ form.slug.id }}">{{ form.slug.label.text }}</label>
+                {{ form.slug(class="adm-input adm-mono", placeholder="auto-generated-if-empty", **({'data-slug-target': 'true'} if not is_edit else {})) }}
+                <p class="adm-help">
+                    {% if is_edit %}
+                    Preserve existing slug to avoid changing public URLs (`/en/services/{{ service.slug }}`).
+                    {% else %}
+                    Leave blank to generate cleanly from the English title.
+                    {% endif %}
+                </p>
+                {% for err in form.slug.errors %}<p class="adm-field-error">{{ err }}</p>{% endfor %}
+            </div>
+
+            <div class="adm-field">
+                <label class="adm-label" for="{{ form.starting_price.id }}">{{ form.starting_price.label.text }}</label>
+                {{ form.starting_price(class="adm-input adm-mono", placeholder="Optional, e.g. 1500.00") }}
+                <p class="adm-help">Indicative base estimate in INR only; taxes/GST are not assumed.</p>
+                {% for err in form.starting_price.errors %}<p class="adm-field-error">{{ err }}</p>{% endfor %}
+            </div>
+        </div>
+
+        <div class="adm-form-grid-3">
+            <div class="adm-field">
+                <label class="adm-label" for="{{ form.service_domain.id }}">{{ form.service_domain.label.text }}</label>
+                {{ form.service_domain(class="adm-select") }}
+                {% for err in form.service_domain.errors %}<p class="adm-field-error">{{ err }}</p>{% endfor %}
+            </div>
+
+            <div class="adm-field">
+                <label class="adm-label" for="{{ form.pricing_mode.id }}">{{ form.pricing_mode.label.text }}</label>
+                {{ form.pricing_mode(class="adm-select") }}
+                {% for err in form.pricing_mode.errors %}<p class="adm-field-error">{{ err }}</p>{% endfor %}
+            </div>
+
+            <div class="adm-field">
+                <label class="adm-label" for="{{ form.estimated_turnaround.id }}">{{ form.estimated_turnaround.label.text }}</label>
+                {{ form.estimated_turnaround(class="adm-input", placeholder="e.g. 24-48 hours") }}
+                {% for err in form.estimated_turnaround.errors %}<p class="adm-field-error">{{ err }}</p>{% endfor %}
+            </div>
+        </div>
+
+        <div class="adm-form-grid-3">
+            <div class="adm-field">
+                <label class="adm-label" for="{{ form.display_order.id }}">{{ form.display_order.label.text }}</label>
+                {{ form.display_order(class="adm-input adm-mono", min=0) }}
+                {% for err in form.display_order.errors %}<p class="adm-field-error">{{ err }}</p>{% endfor %}
+            </div>
+
+            <div class="adm-field">
+                <span class="adm-label">Catalog Visibility</span>
+                <label class="adm-check" for="{{ form.is_active.id }}">
+                    {{ form.is_active() }}
+                    <span>{{ form.is_active.label.text }}</span>
+                </label>
+            </div>
+
+            <div class="adm-field">
+                <span class="adm-label">Homepage Highlight</span>
+                <label class="adm-check" for="{{ form.is_featured.id }}">
+                    {{ form.is_featured() }}
+                    <span>{{ form.is_featured.label.text }}</span>
+                </label>
+            </div>
+        </div>
+    </section>
+
+    <div class="adm-bilingual-grid">
+        <section class="adm-panel">
+            <div class="adm-panel-head">
+                <h3 class="adm-panel-title">English Copy & SEO</h3>
+                <span class="adm-badge adm-badge-gold">Required</span>
+            </div>
+
+            <div class="adm-field">
+                <label class="adm-label" for="{{ form.title_en.id }}">{{ form.title_en.label.text }}</label>
+                {{ form.title_en(class="adm-input", **({'data-slug-source': 'true'} if not is_edit else {})) }}
+                {% for err in form.title_en.errors %}<p class="adm-field-error">{{ err }}</p>{% endfor %}
+            </div>
+
+            <div class="adm-field">
+                <label class="adm-label" for="{{ form.short_description_en.id }}">{{ form.short_description_en.label.text }}</label>
+                {{ form.short_description_en(class="adm-textarea", rows=2) }}
+                {% for err in form.short_description_en.errors %}<p class="adm-field-error">{{ err }}</p>{% endfor %}
+            </div>
+
+            <div class="adm-field">
+                <label class="adm-label" for="{{ form.description_en.id }}">{{ form.description_en.label.text }}</label>
+                {{ form.description_en(class="adm-textarea", rows=5) }}
+                {% for err in form.description_en.errors %}<p class="adm-field-error">{{ err }}</p>{% endfor %}
+            </div>
+
+            <div class="adm-field">
+                <label class="adm-label" for="{{ form.seo_title_en.id }}">{{ form.seo_title_en.label.text }}</label>
+                {{ form.seo_title_en(class="adm-input") }}
+                {% for err in form.seo_title_en.errors %}<p class="adm-field-error">{{ err }}</p>{% endfor %}
+            </div>
+
+            <div class="adm-field">
+                <label class="adm-label" for="{{ form.seo_description_en.id }}">{{ form.seo_description_en.label.text }}</label>
+                {{ form.seo_description_en(class="adm-textarea", rows=2) }}
+                {% for err in form.seo_description_en.errors %}<p class="adm-field-error">{{ err }}</p>{% endfor %}
+            </div>
+        </section>
+
+        <section class="adm-panel">
+            <div class="adm-panel-head">
+                <h3 class="adm-panel-title">Marathi Copy & SEO (मराठी)</h3>
+                <span class="adm-badge">Bilingual</span>
+            </div>
+
+            <div class="adm-field">
+                <label class="adm-label" for="{{ form.title_mr.id }}">{{ form.title_mr.label.text }}</label>
+                {{ form.title_mr(class="adm-input", lang="mr") }}
+                {% for err in form.title_mr.errors %}<p class="adm-field-error">{{ err }}</p>{% endfor %}
+            </div>
+
+            <div class="adm-field">
+                <label class="adm-label" for="{{ form.short_description_mr.id }}">{{ form.short_description_mr.label.text }}</label>
+                {{ form.short_description_mr(class="adm-textarea", rows=2, lang="mr") }}
+                {% for err in form.short_description_mr.errors %}<p class="adm-field-error">{{ err }}</p>{% endfor %}
+            </div>
+
+            <div class="adm-field">
+                <label class="adm-label" for="{{ form.description_mr.id }}">{{ form.description_mr.label.text }}</label>
+                {{ form.description_mr(class="adm-textarea", rows=5, lang="mr") }}
+                {% for err in form.description_mr.errors %}<p class="adm-field-error">{{ err }}</p>{% endfor %}
+            </div>
+
+            <div class="adm-field">
+                <label class="adm-label" for="{{ form.seo_title_mr.id }}">{{ form.seo_title_mr.label.text }}</label>
+                {{ form.seo_title_mr(class="adm-input", lang="mr") }}
+                {% for err in form.seo_title_mr.errors %}<p class="adm-field-error">{{ err }}</p>{% endfor %}
+            </div>
+
+            <div class="adm-field">
+                <label class="adm-label" for="{{ form.seo_description_mr.id }}">{{ form.seo_description_mr.label.text }}</label>
+                {{ form.seo_description_mr(class="adm-textarea", rows=2, lang="mr") }}
+                {% for err in form.seo_description_mr.errors %}<p class="adm-field-error">{{ err }}</p>{% endfor %}
+            </div>
+        </section>
+    </div>
+
+    <section class="adm-panel">
+        <div class="adm-panel-head">
+            <h3 class="adm-panel-title">Cover Media & Alt Text</h3>
+        </div>
+
+        {% if preview_url %}
+        <div class="adm-media-preview-box">
+            <img class="adm-media-preview-img" src="{{ preview_url }}" alt="{{ service.get_localized_image_alt('en') }}">
+            <div class="adm-stack-sm">
+                <strong>Current Cover Image</strong>
+                <span class="adm-help">Upload a new file below to replace, or remove it cleanly.</span>
+                <label class="adm-check" for="{{ form.remove_cover_image.id }}">
+                    {{ form.remove_cover_image() }}
+                    <span>{{ form.remove_cover_image.label.text }}</span>
+                </label>
+            </div>
+        </div>
+        {% endif %}
+
+        <div class="adm-form-grid-3">
+            <div class="adm-field">
+                <label class="adm-label" for="{{ form.cover_image.id }}">{{ form.cover_image.label.text }}</label>
+                {{ form.cover_image(class="adm-input", accept=".jpg,.jpeg,.png,.webp,image/jpeg,image/png,image/webp") }}
+                <p class="adm-help">Verified JPEG, PNG, or WebP raster files only. EXIF metadata is stripped automatically.</p>
+                {% for err in form.cover_image.errors %}<p class="adm-field-error">{{ err }}</p>{% endfor %}
+            </div>
+
+            <div class="adm-field">
+                <label class="adm-label" for="{{ form.image_alt_en.id }}">{{ form.image_alt_en.label.text }}</label>
+                {{ form.image_alt_en(class="adm-input") }}
+                {% for err in form.image_alt_en.errors %}<p class="adm-field-error">{{ err }}</p>{% endfor %}
+            </div>
+
+            <div class="adm-field">
+                <label class="adm-label" for="{{ form.image_alt_mr.id }}">{{ form.image_alt_mr.label.text }}</label>
+                {{ form.image_alt_mr(class="adm-input", lang="mr") }}
+                {% for err in form.image_alt_mr.errors %}<p class="adm-field-error">{{ err }}</p>{% endfor %}
+            </div>
+        </div>
+
+        <div class="adm-form-actions">
+            <a href="{{ url_for('admin.services_list') }}" class="adm-btn adm-btn-outline">Cancel</a>
+            <button type="submit" class="adm-btn adm-btn-primary">
+                {{ 'Save Service Changes' if is_edit else 'Create Service' }}
+            </button>
+        </div>
+    </section>
+</form>
+{% endblock %}

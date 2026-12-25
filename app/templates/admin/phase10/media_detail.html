@@ -1,0 +1,146 @@
+{% extends "admin/base_admin.html" %}
+
+{% block title %}{{ asset.original_filename }} — Media Asset{% endblock %}
+{% block topbar_title %}Media Asset Details{% endblock %}
+
+{% block content %}
+<nav class="adm-breadcrumbs" aria-label="Breadcrumb">
+    <a href="{{ url_for('admin.dashboard') }}">Dashboard</a>
+    <span aria-hidden="true">/</span>
+    <a href="{{ url_for('admin.media_list') }}">Media Library</a>
+    <span aria-hidden="true">/</span>
+    <span aria-current="page">{{ asset.original_filename }}</span>
+</nav>
+
+<div class="adm-page-head">
+    <div>
+        <h2>{{ asset.original_filename }}</h2>
+        <p class="adm-page-subtitle adm-wrap-anywhere">
+            Key: <span class="adm-mono adm-wrap-anywhere">{{ asset.asset_key }}</span> &middot; Uploaded {{ asset.created_at.strftime('%Y-%m-%d %H:%M UTC') if asset.created_at else '-' }}
+        </p>
+    </div>
+    <div class="adm-head-actions">
+        <a href="{{ url_for('admin.media_download_original', asset_id=asset.id) }}" class="adm-btn adm-btn-outline adm-btn-sm">Download Private Original</a>
+        <a href="{{ url_for('admin.media_list') }}" class="adm-btn adm-btn-outline adm-btn-sm">Back to Library</a>
+    </div>
+</div>
+
+<div class="adm-bilingual-grid">
+    <section class="adm-panel">
+        <div class="adm-panel-head">
+            <h3 class="adm-panel-title">Sanitized Public Display Preview</h3>
+            <span class="adm-badge adm-mono">{{ asset.category }}</span>
+        </div>
+        <div class="adm-brand-preview adm-brand-preview--light adm-media-detail-preview">
+            {% if public_url %}
+            <img src="{{ public_url }}" alt="{{ asset.alt_text_en or asset.original_filename }}">
+            {% else %}
+            <span class="adm-thumb-none">Public display copy unavailable</span>
+            {% endif %}
+        </div>
+        <dl class="adm-detail-dl">
+            <div>
+                <dt>Dimensions</dt>
+                <dd class="adm-mono">{{ asset.width or '?' }} &times; {{ asset.height or '?' }} px</dd>
+            </div>
+            <div>
+                <dt>File Size &amp; MIME</dt>
+                <dd class="adm-mono">{{ (asset.file_size_bytes / 1024)|round(1) }} KB &middot; {{ asset.mime_type }}</dd>
+            </div>
+            <div>
+                <dt>SHA-256</dt>
+                <dd class="adm-mono adm-wrap-anywhere">{{ asset.sha256_checksum }}</dd>
+            </div>
+            <div>
+                <dt>Public Path</dt>
+                <dd class="adm-mono adm-wrap-anywhere">{{ public_url or 'Not served publicly' }}</dd>
+            </div>
+        </dl>
+
+        {% if dependencies %}
+        <div class="adm-notice-warn">
+            <strong>Protected Asset ({{ dependencies|length }} active reference{{ 's' if dependencies|length != 1 else '' }}):</strong>
+            Cannot be deleted while referenced by {{ dependencies|join(', ') }}. Replace binary in place or unassign references first.
+        </div>
+        {% else %}
+        <div class="adm-notice-info">
+            Not referenced by Brand Assets, Website CMS, Page SEO, Services, or Portfolio. Safe to delete if no longer needed.
+        </div>
+        {% endif %}
+
+        {% if can_edit %}
+        <form method="post" action="{{ url_for('admin.media_replace', asset_id=asset.id) }}" enctype="multipart/form-data" class="adm-inline-stack-form" novalidate>
+            {{ replace_form.hidden_tag() }}
+            <div class="adm-field">
+                <label class="adm-label" for="{{ replace_form.replacement_file.id }}">{{ replace_form.replacement_file.label.text }}</label>
+                {{ replace_form.replacement_file(class="adm-input") }}
+                <p class="adm-field-hint">Atomically swaps the image across all Brand, CMS &amp; SEO references.</p>
+            </div>
+            <button type="submit" class="adm-btn adm-btn-dark adm-btn-sm">Replace Binary Safely</button>
+        </form>
+        {% endif %}
+
+        {% if can_delete %}
+        <div class="adm-danger-zone">
+            {% if dependencies %}
+            <button type="button" class="adm-btn adm-btn-outline adm-btn-sm" disabled title="Remove references before deleting">Delete Blocked (In Use)</button>
+            {% else %}
+            <form method="post" action="{{ url_for('admin.media_delete', asset_id=asset.id) }}" data-confirm="Permanently delete '{{ asset.original_filename }}'? This removes both the private original and display file.">
+                {{ action_form.hidden_tag() }}
+                <button type="submit" class="adm-btn adm-btn-danger adm-btn-sm">Delete Unused Asset</button>
+            </form>
+            {% endif %}
+        </div>
+        {% endif %}
+    </section>
+
+    <section class="adm-panel">
+        <div class="adm-panel-head">
+            <h3 class="adm-panel-title">Bilingual Metadata &amp; Alt Text</h3>
+        </div>
+        <form method="post" action="{{ url_for('admin.media_detail', asset_id=asset.id) }}" data-unsaved-guard novalidate>
+            {{ meta_form.hidden_tag() }}
+            <div class="adm-field">
+                <label class="adm-label" for="{{ meta_form.category.id }}">{{ meta_form.category.label.text }}</label>
+                {{ meta_form.category(class="adm-select", disabled=(not can_edit)) }}
+                {% for err in meta_form.category.errors %}<p class="adm-field-error">{{ err }}</p>{% endfor %}
+            </div>
+            <div class="adm-check-group">
+                <label class="adm-check-row" for="{{ meta_form.is_decorative.id }}">
+                    {{ meta_form.is_decorative(disabled=(not can_edit), **{"data-decorative-toggle": "1"}) }}
+                    <span>{{ meta_form.is_decorative.label.text }}</span>
+                </label>
+            </div>
+            <div class="adm-field">
+                <label class="adm-label" for="{{ meta_form.alt_text_en.id }}">{{ meta_form.alt_text_en.label.text }}</label>
+                {{ meta_form.alt_text_en(class="adm-input", readonly=(not can_edit), **{"data-alt-text-field": "1"}) }}
+                {% for err in meta_form.alt_text_en.errors %}<p class="adm-field-error">{{ err }}</p>{% endfor %}
+            </div>
+            <div class="adm-field">
+                <label class="adm-label" for="{{ meta_form.alt_text_mr.id }}">{{ meta_form.alt_text_mr.label.text }}</label>
+                {{ meta_form.alt_text_mr(class="adm-input adm-input-mr", readonly=(not can_edit), **{"data-alt-text-field": "1"}) }}
+                {% for err in meta_form.alt_text_mr.errors %}<p class="adm-field-error">{{ err }}</p>{% endfor %}
+            </div>
+            <div class="adm-field">
+                <label class="adm-label" for="{{ meta_form.caption_en.id }}">{{ meta_form.caption_en.label.text }}</label>
+                {{ meta_form.caption_en(class="adm-input", readonly=(not can_edit)) }}
+                {% for err in meta_form.caption_en.errors %}<p class="adm-field-error">{{ err }}</p>{% endfor %}
+            </div>
+            <div class="adm-field">
+                <label class="adm-label" for="{{ meta_form.caption_mr.id }}">{{ meta_form.caption_mr.label.text }}</label>
+                {{ meta_form.caption_mr(class="adm-input adm-input-mr", readonly=(not can_edit)) }}
+                {% for err in meta_form.caption_mr.errors %}<p class="adm-field-error">{{ err }}</p>{% endfor %}
+            </div>
+            {% if can_edit %}
+            <div class="adm-table-actions">
+                <button type="submit" class="adm-btn adm-btn-primary">Save Metadata</button>
+            </div>
+            {% endif %}
+        </form>
+    </section>
+</div>
+{% endblock %}
+
+{% block extra_scripts %}
+<script type="module" src="{{ url_for('static', filename='js/admin_phase10.js') }}"></script>
+{% endblock %}

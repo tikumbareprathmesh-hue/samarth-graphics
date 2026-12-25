@@ -1,0 +1,32 @@
+{% extends "admin/base_admin.html" %}
+
+{% block title %}Access Denied{% endblock %}
+{% block topbar_title %}Access Denied{% endblock %}
+
+{% block content %}
+<section class="adm-panel adm-denied-card" aria-labelledby="denied-heading">
+    <div class="adm-panel-head">
+        <h2 class="adm-panel-title" id="denied-heading">403 — Permission Required</h2>
+        <span class="adm-badge adm-badge-gold">RBAC Enforced</span>
+    </div>
+    <p>
+        Your current role assignment does not grant access to this resource.
+        {% if required_permission %}
+            Required permission: <span class="adm-mono">{{ required_permission }}</span>.
+        {% endif %}
+    </p>
+    <p class="adm-page-subtitle">
+        Contact a Super Admin if your studio operational responsibilities require elevated permissions.
+    </p>
+    <div class="adm-sidebar-actions adm-denied-actions">
+        {% if current_admin and current_admin.has_permission('dashboard.view') %}
+        <a href="{{ url_for('admin.dashboard') }}" class="adm-btn adm-btn-primary">
+            Dashboard
+        </a>
+        {% endif %}
+        <a href="{{ url_for('admin.profile') }}" class="adm-btn adm-btn-outline">
+            My Profile
+        </a>
+    </div>
+</section>
+{% endblock %}

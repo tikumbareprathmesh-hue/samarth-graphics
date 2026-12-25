@@ -1,0 +1,128 @@
+{% extends "admin/base_admin.html" %}
+
+{% block title %}SEO: {{ pair.label }}{% endblock %}
+{% block topbar_title %}SEO — {{ pair.label }}{% endblock %}
+
+{% block content %}
+<nav class="adm-breadcrumbs" aria-label="Breadcrumb">
+    <a href="{{ url_for('admin.dashboard') }}">Dashboard</a>
+    <span aria-hidden="true">/</span>
+    <a href="{{ url_for('admin.seo_list') }}">SEO Management</a>
+    <span aria-hidden="true">/</span>
+    <span aria-current="page">{{ pair.label }}</span>
+</nav>
+
+<div class="adm-page-head">
+    <div>
+        <h2>{{ pair.label }} (<span class="adm-mono">{{ pair.page_key }}</span>)</h2>
+        <p class="adm-page-subtitle">
+            Leave optional fields blank to inherit sensible language defaults. Setting a page to <span class="adm-mono">noindex</span> excludes that language URL from <span class="adm-mono">/sitemap.xml</span>.
+        </p>
+    </div>
+    <div class="adm-head-actions">
+        <a href="{{ url_for('admin.seo_list') }}" class="adm-btn adm-btn-outline adm-btn-sm">Back to SEO List</a>
+    </div>
+</div>
+
+<form method="post" action="{{ url_for('admin.seo_edit', page_key=pair.page_key) }}" data-unsaved-guard novalidate>
+    {{ form.hidden_tag() }}
+
+    <div class="adm-bilingual-grid">
+        <section class="adm-panel">
+            <div class="adm-panel-head">
+                <h3 class="adm-panel-title">English SEO (<span class="adm-mono">/en/</span>)</h3>
+            </div>
+            <div class="adm-field">
+                <label class="adm-label" for="{{ form.en_seo_title.id }}">{{ form.en_seo_title.label.text }}</label>
+                {{ form.en_seo_title(class="adm-input", readonly=(not can_manage), placeholder="Recommended 50–60 characters") }}
+                {% for err in form.en_seo_title.errors %}<p class="adm-field-error">{{ err }}</p>{% endfor %}
+            </div>
+            <div class="adm-field">
+                <label class="adm-label" for="{{ form.en_meta_description.id }}">{{ form.en_meta_description.label.text }}</label>
+                {{ form.en_meta_description(class="adm-textarea", rows="3", readonly=(not can_manage), placeholder="Recommended 120–160 characters") }}
+                {% for err in form.en_meta_description.errors %}<p class="adm-field-error">{{ err }}</p>{% endfor %}
+            </div>
+            <div class="adm-field">
+                <label class="adm-label" for="{{ form.en_canonical_url.id }}">{{ form.en_canonical_url.label.text }}</label>
+                {{ form.en_canonical_url(class="adm-input adm-mono", readonly=(not can_manage), placeholder="https://example.com/en/...") }}
+                {% for err in form.en_canonical_url.errors %}<p class="adm-field-error">{{ err }}</p>{% endfor %}
+            </div>
+            <div class="adm-field">
+                <label class="adm-label" for="{{ form.en_og_title.id }}">{{ form.en_og_title.label.text }}</label>
+                {{ form.en_og_title(class="adm-input", readonly=(not can_manage)) }}
+                {% for err in form.en_og_title.errors %}<p class="adm-field-error">{{ err }}</p>{% endfor %}
+            </div>
+            <div class="adm-field">
+                <label class="adm-label" for="{{ form.en_og_description.id }}">{{ form.en_og_description.label.text }}</label>
+                {{ form.en_og_description(class="adm-textarea", rows="3", readonly=(not can_manage)) }}
+                {% for err in form.en_og_description.errors %}<p class="adm-field-error">{{ err }}</p>{% endfor %}
+            </div>
+            <div class="adm-field">
+                <label class="adm-label" for="{{ form.en_og_image_asset_id.id }}">{{ form.en_og_image_asset_id.label.text }}</label>
+                {{ form.en_og_image_asset_id(class="adm-select", disabled=(not can_manage)) }}
+                {% for err in form.en_og_image_asset_id.errors %}<p class="adm-field-error">{{ err }}</p>{% endfor %}
+            </div>
+            <div class="adm-field">
+                <label class="adm-label" for="{{ form.en_robots_directive.id }}">{{ form.en_robots_directive.label.text }}</label>
+                {{ form.en_robots_directive(class="adm-select", disabled=(not can_manage)) }}
+                {% for err in form.en_robots_directive.errors %}<p class="adm-field-error">{{ err }}</p>{% endfor %}
+            </div>
+        </section>
+
+        <section class="adm-panel">
+            <div class="adm-panel-head">
+                <h3 class="adm-panel-title">Marathi SEO (<span class="adm-mono">/mr/</span>)</h3>
+            </div>
+            <div class="adm-field">
+                <label class="adm-label" for="{{ form.mr_seo_title.id }}">{{ form.mr_seo_title.label.text }}</label>
+                {{ form.mr_seo_title(class="adm-input adm-input-mr", readonly=(not can_manage)) }}
+                {% for err in form.mr_seo_title.errors %}<p class="adm-field-error">{{ err }}</p>{% endfor %}
+            </div>
+            <div class="adm-field">
+                <label class="adm-label" for="{{ form.mr_meta_description.id }}">{{ form.mr_meta_description.label.text }}</label>
+                {{ form.mr_meta_description(class="adm-textarea adm-input-mr", rows="3", readonly=(not can_manage)) }}
+                {% for err in form.mr_meta_description.errors %}<p class="adm-field-error">{{ err }}</p>{% endfor %}
+            </div>
+            <div class="adm-field">
+                <label class="adm-label" for="{{ form.mr_canonical_url.id }}">{{ form.mr_canonical_url.label.text }}</label>
+                {{ form.mr_canonical_url(class="adm-input adm-mono", readonly=(not can_manage), placeholder="https://example.com/mr/...") }}
+                {% for err in form.mr_canonical_url.errors %}<p class="adm-field-error">{{ err }}</p>{% endfor %}
+            </div>
+            <div class="adm-field">
+                <label class="adm-label" for="{{ form.mr_og_title.id }}">{{ form.mr_og_title.label.text }}</label>
+                {{ form.mr_og_title(class="adm-input adm-input-mr", readonly=(not can_manage)) }}
+                {% for err in form.mr_og_title.errors %}<p class="adm-field-error">{{ err }}</p>{% endfor %}
+            </div>
+            <div class="adm-field">
+                <label class="adm-label" for="{{ form.mr_og_description.id }}">{{ form.mr_og_description.label.text }}</label>
+                {{ form.mr_og_description(class="adm-textarea adm-input-mr", rows="3", readonly=(not can_manage)) }}
+                {% for err in form.mr_og_description.errors %}<p class="adm-field-error">{{ err }}</p>{% endfor %}
+            </div>
+            <div class="adm-field">
+                <label class="adm-label" for="{{ form.mr_og_image_asset_id.id }}">{{ form.mr_og_image_asset_id.label.text }}</label>
+                {{ form.mr_og_image_asset_id(class="adm-select", disabled=(not can_manage)) }}
+                {% for err in form.mr_og_image_asset_id.errors %}<p class="adm-field-error">{{ err }}</p>{% endfor %}
+            </div>
+            <div class="adm-field">
+                <label class="adm-label" for="{{ form.mr_robots_directive.id }}">{{ form.mr_robots_directive.label.text }}</label>
+                {{ form.mr_robots_directive(class="adm-select", disabled=(not can_manage)) }}
+                {% for err in form.mr_robots_directive.errors %}<p class="adm-field-error">{{ err }}</p>{% endfor %}
+            </div>
+        </section>
+    </div>
+
+    {% if can_manage %}
+    <div class="adm-sticky-savebar">
+        <span class="adm-field-hint">Changes apply immediately to public &lt;meta&gt;, Open Graph, canonical links &amp; sitemap.xml.</span>
+        <div class="adm-table-actions">
+            <a href="{{ url_for('admin.seo_list') }}" class="adm-btn adm-btn-outline">Cancel</a>
+            <button type="submit" class="adm-btn adm-btn-primary">Save SEO Metadata</button>
+        </div>
+    </div>
+    {% endif %}
+</form>
+{% endblock %}
+
+{% block extra_scripts %}
+<script type="module" src="{{ url_for('static', filename='js/admin_phase10.js') }}"></script>
+{% endblock %}

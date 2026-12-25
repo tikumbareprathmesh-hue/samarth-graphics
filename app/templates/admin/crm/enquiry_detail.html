@@ -1,0 +1,334 @@
+{% extends "admin/base_admin.html" %}
+
+{% set status_slug = enquiry.status | lower | replace(' ', '-') %}
+
+{% block title %}{{ enquiry.reference_number }} — Enquiry CRM{% endblock %}
+{% block topbar_title %}Enquiry {{ enquiry.reference_number }}{% endblock %}
+
+{% block content %}
+<nav class="adm-breadcrumbs" aria-label="Breadcrumb">
+    <a href="{{ url_for('admin.dashboard') }}">Dashboard</a>
+    <span aria-hidden="true">/</span>
+    <a href="{{ url_for('admin.enquiries_list') }}">Enquiries</a>
+    <span aria-hidden="true">/</span>
+    <span aria-current="page">{{ enquiry.reference_number }}</span>
+</nav>
+
+<div class="adm-page-head">
+    <div>
+        <h2>{{ enquiry.subject }}</h2>
+        <p class="adm-page-subtitle">
+            Reference <span class="adm-mono">{{ enquiry.reference_number }}</span> &bull;
+            {% if enquiry.enquiry_type == 'quote' %}Quotation Request{% else %}Contact Message{% endif %} &bull;
+            Submitted <span class="adm-mono">{{ enquiry.created_at.strftime('%Y-%m-%d %H:%M UTC') if enquiry.created_at else '-' }}</span> &bull;
+            Locale <span class="adm-mono">{{ enquiry.language_code | upper }}</span>
+        </p>
+    </div>
+    <div class="adm-head-actions">
+        <span class="adm-badge adm-badge-status-{{ status_slug }}">{{ enquiry.status }}</span>
+        <a href="{{ url_for('admin.enquiries_list') }}" class="adm-btn adm-btn-outline adm-btn-sm">All Enquiries</a>
+    </div>
+</div>
+
+<div class="adm-crm-layout">
+    <!-- Primary Column: External Customer Content, Attachments, and Separate Internal Notes -->
+    <div class="adm-crm-col">
+        <section class="adm-panel" aria-labelledby="customer-submission-heading">
+            <div class="adm-panel-head">
+                <h3 class="adm-panel-title" id="customer-submission-heading">Customer Submission</h3>
+                <span class="adm-badge">External Customer Input</span>
+            </div>
+
+            <div class="adm-spec-grid">
+                <div class="adm-spec-item">
+                    <span class="adm-spec-label">Enquiry Type</span>
+                    <span class="adm-spec-value">
+                        {{ 'Quotation Request' if enquiry.enquiry_type == 'quote' else 'Contact Enquiry' }}
+                    </span>
+                </div>
+                <div class="adm-spec-item">
+                    <span class="adm-spec-label">Preferred Contact</span>
+                    <span class="adm-spec-value">{{ enquiry.contact_preference }}</span>
+                </div>
+                <div class="adm-spec-item">
+                    <span class="adm-spec-label">Requested Service</span>
+                    <span class="adm-spec-value">
+                        {% if service_title %}
+                            {{ service_title }}
+                        {% else %}
+                            General Studio Enquiry
+                        {% endif %}
+                    </span>
+                </div>
+                {% if enquiry.quantity is not none %}
+                <div class="adm-spec-item">
+                    <span class="adm-spec-label">Quantity</span>
+                    <span class="adm-spec-value adm-mono">{{ enquiry.quantity }}</span>
+                </div>
+                {% endif %}
+                {% if enquiry.dimensions %}
+                <div class="adm-spec-item">
+                    <span class="adm-spec-label">Dimensions / Size</span>
+                    <span class="adm-spec-value">{{ enquiry.dimensions }}</span>
+                </div>
+                {% endif %}
+                {% if enquiry.deadline %}
+                <div class="adm-spec-item">
+                    <span class="adm-spec-label">Requested Deadline</span>
+                    <span class="adm-spec-value adm-mono">{{ enquiry.deadline.strftime('%Y-%m-%d') }}</span>
+                </div>
+                {% endif %}
+            </div>
+
+            <div class="adm-field">
+                <span class="adm-label">Submitted Message</span>
+                <div class="adm-message-box">{{ enquiry.description }}</div>
+            </div>
+        </section>
+
+        <section class="adm-panel" aria-labelledby="attachments-heading">
+            <div class="adm-panel-head">
+                <h3 class="adm-panel-title" id="attachments-heading">
+                    Uploaded Attachments ({{ enquiry.files | length }})
+                </h3>
+                <span class="adm-badge">Private Storage</span>
+            </div>
+
+            {% if enquiry.files %}
+            <ul class="adm-file-list">
+                {% for file in enquiry.files %}
+                <li class="adm-file-row">
+                    <div class="adm-file-meta">
+                        <span class="adm-file-name">{{ file.original_filename }}</span>
+                        <span class="adm-file-sub">
+                            {{ file.mime_type }} &bull;
+                            {{ (file.file_size_bytes / 1024) | round(1) }} KB
+                            {% if file.sha256_checksum %}
+                            &bull; SHA256: {{ file.sha256_checksum[:12] }}&hellip;
+                            {% endif %}
+                        </span>
+                    </div>
+                    {% if can_files %}
+                    <a
+                        href="{{ url_for('admin.enquiry_file_download', enquiry_id=enquiry.id, file_id=file.id) }}"
+                        class="adm-btn adm-btn-dark adm-btn-sm"
+                    >
+                        Download
+                    </a>
+                    {% else %}
+                    <span class="adm-badge adm-badge-muted">Download Restricted</span>
+                    {% endif %}
+                </li>
+                {% endfor %}
+            </ul>
+            <p class="adm-help adm-help-spaced">
+                Attachments reside outside public directories and download strictly as files. Malware scanning is not configured in this environment.
+            </p>
+            {% else %}
+            <div class="adm-empty-state">No reference files were uploaded with this enquiry.</div>
+            {% endif %}
+        </section>
+
+        <section class="adm-panel adm-panel-internal" aria-labelledby="internal-notes-heading">
+            <div class="adm-panel-head">
+                <h3 class="adm-panel-title" id="internal-notes-heading">
+                    Internal Studio Notes ({{ chronological_notes | length }})
+                </h3>
+                <span class="adm-badge adm-badge-gold">Internal Only &mdash; Never Customer-Facing</span>
+            </div>
+
+            {% if chronological_notes %}
+            <div class="adm-notes-list">
+                {% for note in chronological_notes %}
+                <article class="adm-note-card">
+                    <div class="adm-note-head">
+                        <span>
+                            <span class="adm-note-author">{{ note.admin.full_name if note.admin else 'System / Removed Admin' }}</span>
+                            &middot;
+                            <span class="adm-mono">{{ note.created_at.strftime('%Y-%m-%d %H:%M UTC') if note.created_at else '-' }}</span>
+                            {% if note.updated_at and note.created_at and note.updated_at > note.created_at %}
+                            (edited <span class="adm-mono">{{ note.updated_at.strftime('%Y-%m-%d %H:%M UTC') }}</span>)
+                            {% endif %}
+                        </span>
+                        <span class="adm-badge">Internal</span>
+                    </div>
+
+                    <div class="adm-note-body">{{ note.note }}</div>
+
+                    {% if can_manage and (current_admin.is_superadmin or note.admin_id == current_admin.id) %}
+                    <div class="adm-note-tools">
+                        <details class="adm-note-edit-disclosure">
+                            <summary>Edit Note</summary>
+                            <form method="post" action="{{ url_for('admin.enquiry_note_edit', enquiry_id=enquiry.id, note_id=note.id) }}">
+                                {{ note_form.hidden_tag() }}
+                                <div class="adm-field">
+                                    <label class="adm-label" for="edit-note-{{ note.id }}">Edit Internal Note</label>
+                                    <textarea id="edit-note-{{ note.id }}" name="note" class="adm-textarea" rows="3" required>{{ note.note }}</textarea>
+                                </div>
+                                <button type="submit" class="adm-btn adm-btn-dark adm-btn-sm">Save Note</button>
+                            </form>
+                        </details>
+
+                        <form
+                            method="post"
+                            action="{{ url_for('admin.enquiry_note_delete', enquiry_id=enquiry.id, note_id=note.id) }}"
+                            data-confirm="Delete this internal note? Deletion will be logged in the audit trail."
+                        >
+                            {{ action_form.hidden_tag() }}
+                            <button type="submit" class="adm-btn adm-btn-danger adm-btn-sm">Delete Note</button>
+                        </form>
+                    </div>
+                    {% endif %}
+                </article>
+                {% endfor %}
+            </div>
+            {% else %}
+            <div class="adm-empty-state adm-empty-spaced">No internal studio notes added yet.</div>
+            {% endif %}
+
+            {% if can_manage %}
+            <form method="post" action="{{ url_for('admin.enquiry_note_add', enquiry_id=enquiry.id) }}" novalidate>
+                {{ note_form.hidden_tag() }}
+                <div class="adm-field">
+                    <label class="adm-label" for="{{ note_form.note.id }}">Add Internal Note</label>
+                    {{ note_form.note(class="adm-textarea", rows=3, placeholder="Record studio follow-up notes, print prep checks, or pricing observations...") }}
+                    {% for err in note_form.note.errors %}<p class="adm-field-error">{{ err }}</p>{% endfor %}
+                </div>
+                <button type="submit" class="adm-btn adm-btn-primary">Add Internal Note</button>
+            </form>
+            {% endif %}
+        </section>
+    </div>
+
+    <!-- Secondary Column: Status Controls, Assignment, Customer Profile & Audit Timelines -->
+    <div class="adm-crm-col">
+        {% if can_manage %}
+        <section class="adm-panel" aria-labelledby="status-control-heading">
+            <div class="adm-panel-head">
+                <h3 class="adm-panel-title" id="status-control-heading">Update Lifecycle Status</h3>
+            </div>
+
+            <form method="post" action="{{ url_for('admin.enquiry_status_update', enquiry_id=enquiry.id) }}" novalidate>
+                {{ status_form.hidden_tag() }}
+                <div class="adm-field">
+                    <label class="adm-label" for="{{ status_form.new_status.id }}">{{ status_form.new_status.label.text }}</label>
+                    {{ status_form.new_status(class="adm-select") }}
+                    {% for err in status_form.new_status.errors %}<p class="adm-field-error">{{ err }}</p>{% endfor %}
+                </div>
+                <div class="adm-field">
+                    <label class="adm-label" for="{{ status_form.remarks.id }}">{{ status_form.remarks.label.text }}</label>
+                    {{ status_form.remarks(class="adm-textarea", rows=2, placeholder="Optional note explaining transition...") }}
+                    {% for err in status_form.remarks.errors %}<p class="adm-field-error">{{ err }}</p>{% endfor %}
+                </div>
+                <button type="submit" class="adm-btn adm-btn-dark adm-btn-block">Update Status</button>
+            </form>
+        </section>
+
+        <section class="adm-panel" aria-labelledby="assign-heading">
+            <div class="adm-panel-head">
+                <h3 class="adm-panel-title" id="assign-heading">Staff Assignment</h3>
+            </div>
+            <form method="post" action="{{ url_for('admin.enquiry_assign', enquiry_id=enquiry.id) }}">
+                {{ assign_form.hidden_tag() }}
+                <div class="adm-field">
+                    <label class="adm-label" for="{{ assign_form.assigned_admin_id.id }}">{{ assign_form.assigned_admin_id.label.text }}</label>
+                    {{ assign_form.assigned_admin_id(class="adm-select") }}
+                </div>
+                <button type="submit" class="adm-btn adm-btn-outline adm-btn-block">Save Assignment</button>
+            </form>
+        </section>
+        {% endif %}
+
+        <section class="adm-panel" aria-labelledby="customer-summary-heading">
+            <div class="adm-panel-head">
+                <h3 class="adm-panel-title" id="customer-summary-heading">Customer Contact</h3>
+            </div>
+
+            {% if can_customers %}
+            <dl class="adm-meta-list">
+                <div class="adm-meta-row">
+                    <dt>Full Name</dt>
+                    <dd>{{ enquiry.customer.full_name }}</dd>
+                </div>
+                {% if enquiry.customer.company_name %}
+                <div class="adm-meta-row">
+                    <dt>Company</dt>
+                    <dd>{{ enquiry.customer.company_name }}</dd>
+                </div>
+                {% endif %}
+                <div class="adm-meta-row">
+                    <dt>Phone / WhatsApp</dt>
+                    <dd class="adm-mono">{{ enquiry.customer.phone }}</dd>
+                </div>
+                <div class="adm-meta-row">
+                    <dt>Email</dt>
+                    <dd>{{ enquiry.customer.email or 'Not provided' }}</dd>
+                </div>
+                <div class="adm-meta-row">
+                    <dt>Language</dt>
+                    <dd>{{ 'Marathi' if enquiry.customer.preferred_language == 'mr' else 'English' }}</dd>
+                </div>
+            </dl>
+            <div class="adm-help-spaced">
+                <a href="{{ url_for('admin.customer_detail', customer_id=enquiry.customer.id) }}" class="adm-btn adm-btn-outline adm-btn-sm adm-btn-block">
+                    Open Customer Profile
+                </a>
+            </div>
+            {% else %}
+            <div class="adm-empty-state">
+                Customer contact details require the <span class="adm-mono">customers.view</span> permission.
+            </div>
+            {% endif %}
+        </section>
+
+        <section class="adm-panel" aria-labelledby="timeline-heading">
+            <div class="adm-panel-head">
+                <h3 class="adm-panel-title" id="timeline-heading">Status Timeline</h3>
+                <span class="adm-badge">Immutable</span>
+            </div>
+
+            {% if enquiry.status_history %}
+            <ol class="adm-timeline">
+                {% for entry in enquiry.status_history %}
+                <li class="adm-timeline-item">
+                    <div class="adm-timeline-title">
+                        {% if entry.old_status %}
+                        {{ entry.old_status }} &rarr; {{ entry.new_status }}
+                        {% else %}
+                        Initial: {{ entry.new_status }}
+                        {% endif %}
+                    </div>
+                    <div class="adm-timeline-meta">
+                        <span class="adm-mono">{{ entry.changed_at.strftime('%Y-%m-%d %H:%M UTC') if entry.changed_at else '-' }}</span>
+                        &bull; {{ entry.changed_by_admin.username if entry.changed_by_admin else 'Public Form / System' }}
+                    </div>
+                    {% if entry.remarks %}
+                    <p class="adm-timeline-remark">{{ entry.remarks }}</p>
+                    {% endif %}
+                </li>
+                {% endfor %}
+            </ol>
+            {% else %}
+            <div class="adm-empty-state">No status transitions recorded.</div>
+            {% endif %}
+        </section>
+
+        {% if can_activity and activity_entries %}
+        <section class="adm-panel" aria-labelledby="crm-audit-heading">
+            <div class="adm-panel-head">
+                <h3 class="adm-panel-title" id="crm-audit-heading">Recent Audit Trail</h3>
+            </div>
+            <ul class="adm-timeline">
+                {% for log in activity_entries %}
+                <li class="adm-timeline-item">
+                    <div class="adm-timeline-title">{{ log.action }} &bull; {{ log.admin.username if log.admin else 'system' }}</div>
+                    <div class="adm-timeline-meta adm-mono">{{ log.created_at.strftime('%Y-%m-%d %H:%M UTC') if log.created_at else '-' }}</div>
+                    <p class="adm-timeline-remark">{{ log.description }}</p>
+                </li>
+                {% endfor %}
+            </ul>
+        </section>
+        {% endif %}
+    </div>
+</div>
+{% endblock %}

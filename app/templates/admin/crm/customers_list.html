@@ -1,0 +1,110 @@
+{% extends "admin/base_admin.html" %}
+
+{% block title %}Customer Directory{% endblock %}
+{% block topbar_title %}Customer Directory{% endblock %}
+
+{% block content %}
+<nav class="adm-breadcrumbs" aria-label="Breadcrumb">
+    <a href="{{ url_for('admin.dashboard') }}">Dashboard</a>
+    <span aria-hidden="true">/</span>
+    <span aria-current="page">Customers</span>
+</nav>
+
+<div class="adm-page-head">
+    <div>
+        <h2>Customers</h2>
+        <p class="adm-page-subtitle">
+            Review verified customer enquiry contacts and submitted brief history.
+        </p>
+    </div>
+</div>
+
+<form method="get" class="adm-toolbar" aria-label="Search customers">
+    <div class="adm-toolbar-field">
+        <label for="cust-q">Search</label>
+        <input id="cust-q" name="q" type="search" class="adm-input" value="{{ search_query }}" placeholder="Full name, company, email, or phone digits">
+    </div>
+    <div class="adm-toolbar-field">
+        <label for="cust-sort">Sort By</label>
+        <select id="cust-sort" name="sort" class="adm-select">
+            <option value="latest" {% if sort_by == 'latest' %}selected{% endif %}>Latest Enquiry</option>
+            <option value="name" {% if sort_by == 'name' %}selected{% endif %}>Alphabetical Name</option>
+            <option value="enquiries" {% if sort_by == 'enquiries' %}selected{% endif %}>Total Enquiries</option>
+        </select>
+    </div>
+    <div class="adm-toolbar-actions">
+        <button type="submit" class="adm-btn adm-btn-dark adm-btn-sm">Search</button>
+        {% if search_query or sort_by != 'latest' %}
+        <a href="{{ url_for('admin.customers_list') }}" class="adm-btn adm-btn-outline adm-btn-sm">Reset</a>
+        {% endif %}
+    </div>
+</form>
+
+<section class="adm-panel">
+    {% if rows %}
+    <div class="adm-table-wrap">
+        <table class="adm-table">
+            <thead>
+                <tr>
+                    <th scope="col">Customer &amp; Company</th>
+                    <th scope="col">Phone / Email</th>
+                    <th scope="col">Language</th>
+                    <th scope="col">Enquiries</th>
+                    <th scope="col">First Enquiry</th>
+                    <th scope="col">Latest Enquiry</th>
+                    <th scope="col">Action</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for row in rows %}
+                {% set c = row.customer %}
+                <tr>
+                    <td>
+                        <div class="adm-title-stack">
+                            <a href="{{ url_for('admin.customer_detail', customer_id=c.id) }}" class="adm-title-primary">
+                                {{ c.full_name }}
+                            </a>
+                            {% if c.company_name %}
+                            <span class="adm-help">{{ c.company_name }}</span>
+                            {% endif %}
+                        </div>
+                    </td>
+                    <td>
+                        <div class="adm-title-stack">
+                            <span class="adm-mono">{{ c.phone }}</span>
+                            <span class="adm-help">{{ c.email or 'No email' }}</span>
+                        </div>
+                    </td>
+                    <td>
+                        <span class="adm-badge adm-badge-muted">{{ c.preferred_language | upper }}</span>
+                    </td>
+                    <td class="adm-mono">{{ row.enquiry_count }}</td>
+                    <td class="adm-mono">{{ row.first_enquiry_at.strftime('%Y-%m-%d') if row.first_enquiry_at else '—' }}</td>
+                    <td class="adm-mono">{{ row.latest_enquiry_at.strftime('%Y-%m-%d') if row.latest_enquiry_at else '—' }}</td>
+                    <td>
+                        <a href="{{ url_for('admin.customer_detail', customer_id=c.id) }}" class="adm-btn adm-btn-dark adm-btn-sm">Profile</a>
+                    </td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+
+    {% if pagination.pages > 1 %}
+    <div class="adm-pagination">
+        <span>Showing page {{ pagination.page }} of {{ pagination.pages }} ({{ pagination.total }} customers)</span>
+        <div class="adm-head-actions">
+            {% if pagination.has_prev %}
+            <a href="{{ url_for('admin.customers_list', q=search_query or none, sort=sort_by, page=pagination.prev_page) }}" class="adm-btn adm-btn-outline adm-btn-sm">Previous</a>
+            {% endif %}
+            {% if pagination.has_next %}
+            <a href="{{ url_for('admin.customers_list', q=search_query or none, sort=sort_by, page=pagination.next_page) }}" class="adm-btn adm-btn-outline adm-btn-sm">Next</a>
+            {% endif %}
+        </div>
+    </div>
+    {% endif %}
+    {% else %}
+    <div class="adm-empty-state">No customers match this search.</div>
+    {% endif %}
+</section>
+{% endblock %}

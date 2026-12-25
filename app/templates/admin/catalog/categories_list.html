@@ -1,0 +1,138 @@
+{% extends "admin/base_admin.html" %}
+
+{% block title %}{{ page_title }}{% endblock %}
+{% block topbar_title %}{{ page_title }}{% endblock %}
+
+{% block content %}
+<nav class="adm-breadcrumbs" aria-label="Breadcrumb">
+    <a href="{{ url_for('admin.dashboard') }}">Dashboard</a>
+    <span aria-hidden="true">/</span>
+    <a href="{{ url_for(back_endpoint) }}">{{ back_label }}</a>
+    <span aria-hidden="true">/</span>
+    <span aria-current="page">{{ page_title }}</span>
+</nav>
+
+<div class="adm-page-head">
+    <div>
+        <h2>{{ page_title }}</h2>
+        <p class="adm-page-subtitle">
+            Organize bilingual public catalog grouping, display order, and availability.
+        </p>
+    </div>
+    <div class="adm-head-actions">
+        <a href="{{ url_for(back_endpoint) }}" class="adm-btn adm-btn-outline adm-btn-sm">{{ back_label }}</a>
+        {% if can_manage %}
+        <a href="{{ url_for(create_endpoint) }}" class="adm-btn adm-btn-primary adm-btn-sm">
+            Add {{ entity_singular }}
+        </a>
+        {% endif %}
+    </div>
+</div>
+
+<form method="get" class="adm-toolbar" aria-label="Filter categories">
+    <div class="adm-toolbar-field">
+        <label for="cat-q">Search</label>
+        <input id="cat-q" name="q" type="search" class="adm-input" value="{{ search_query }}" placeholder="English, Marathi, or slug">
+    </div>
+    <div class="adm-toolbar-field">
+        <label for="cat-status">Status</label>
+        <select id="cat-status" name="status" class="adm-select">
+            <option value="all" {% if status_filter == 'all' %}selected{% endif %}>All Statuses</option>
+            <option value="active" {% if status_filter == 'active' %}selected{% endif %}>Active Only</option>
+            <option value="inactive" {% if status_filter == 'inactive' %}selected{% endif %}>Inactive Only</option>
+        </select>
+    </div>
+    <div class="adm-toolbar-actions">
+        <button type="submit" class="adm-btn adm-btn-dark adm-btn-sm">Apply</button>
+        {% if search_query or status_filter != 'all' %}
+        <a href="{{ url_for(request.endpoint) }}" class="adm-btn adm-btn-outline adm-btn-sm">Reset</a>
+        {% endif %}
+    </div>
+</form>
+
+<section class="adm-panel">
+    {% if rows %}
+    <div class="adm-table-wrap">
+        <table class="adm-table">
+            <thead>
+                <tr>
+                    <th scope="col">Category Name</th>
+                    <th scope="col">Translations</th>
+                    <th scope="col">Slug</th>
+                    <th scope="col">{{ 'Services' if kind == 'service' else 'Projects' }}</th>
+                    <th scope="col">Status</th>
+                    <th scope="col">Order</th>
+                    <th scope="col">Created (UTC)</th>
+                    {% if can_manage %}
+                    <th scope="col">Actions</th>
+                    {% endif %}
+                </tr>
+            </thead>
+            <tbody>
+                {% for row in rows %}
+                {% set cat = row.category %}
+                {% set item_count = row.service_count if kind == 'service' else row.project_count %}
+                <tr>
+                    <td>
+                        <div class="adm-title-stack">
+                            <span class="adm-title-primary">{{ cat.name_en }}</span>
+                            {% if cat.name_mr %}
+                            <span class="adm-title-mr" lang="mr">{{ cat.name_mr }}</span>
+                            {% endif %}
+                        </div>
+                    </td>
+                    <td>
+                        <span class="adm-badge adm-badge-gold">EN</span>
+                        {% if row.has_mr %}
+                        <span class="adm-badge adm-badge-success">MR</span>
+                        {% else %}
+                        <span class="adm-badge adm-badge-muted">No MR</span>
+                        {% endif %}
+                    </td>
+                    <td class="adm-mono">{{ cat.slug }}</td>
+                    <td class="adm-mono">{{ item_count }}</td>
+                    <td>
+                        {% if cat.is_active %}
+                        <span class="adm-badge adm-badge-success">Active</span>
+                        {% else %}
+                        <span class="adm-badge adm-badge-muted">Inactive</span>
+                        {% endif %}
+                    </td>
+                    <td class="adm-mono">{{ cat.display_order }}</td>
+                    <td class="adm-mono">{{ cat.created_at.strftime('%Y-%m-%d') if cat.created_at else '-' }}</td>
+                    {% if can_manage %}
+                    <td>
+                        <div class="adm-table-actions">
+                            <a href="{{ url_for(edit_endpoint, category_id=cat.id) }}" class="adm-btn adm-btn-outline adm-btn-sm">Edit</a>
+                            <form method="post" action="{{ url_for(toggle_endpoint, category_id=cat.id) }}">
+                                {{ action_form.hidden_tag() }}
+                                <button type="submit" class="adm-btn adm-btn-outline adm-btn-sm">
+                                    {{ 'Deactivate' if cat.is_active else 'Activate' }}
+                                </button>
+                            </form>
+                            <form
+                                method="post"
+                                action="{{ url_for(delete_endpoint, category_id=cat.id) }}"
+                                data-confirm="Archive '{{ cat.name_en }}'? Categories with linked items must be reassigned or deactivated instead."
+                            >
+                                {{ action_form.hidden_tag() }}
+                                <button type="submit" class="adm-btn adm-btn-danger adm-btn-sm">Archive</button>
+                            </form>
+                        </div>
+                    </td>
+                    {% endif %}
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+    {% else %}
+    <div class="adm-empty-state">
+        No categories matched your filter yet.
+        {% if can_manage %}
+        <a href="{{ url_for(create_endpoint) }}">Create the first {{ entity_singular | lower }}</a>.
+        {% endif %}
+    </div>
+    {% endif %}
+</section>
+{% endblock %}

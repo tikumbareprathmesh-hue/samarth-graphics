@@ -1,0 +1,4 @@
+# Local development and automated testing dependencies
+-r requirements.txt
+pytest==7.4.3
+playwright==1.62.0

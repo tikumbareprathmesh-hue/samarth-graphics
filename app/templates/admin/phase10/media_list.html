@@ -1,0 +1,112 @@
+{% extends "admin/base_admin.html" %}
+
+{% block title %}Media Library{% endblock %}
+{% block topbar_title %}Centralized Media Library{% endblock %}
+
+{% block content %}
+<nav class="adm-breadcrumbs" aria-label="Breadcrumb">
+    <a href="{{ url_for('admin.dashboard') }}">Dashboard</a>
+    <span aria-hidden="true">/</span>
+    <span aria-current="page">Media Library</span>
+</nav>
+
+<div class="adm-page-head">
+    <div>
+        <h2>Verified Brand &amp; Website Media Assets</h2>
+        <p class="adm-page-subtitle">
+            Magic-byte validated raster assets and favicons. Originals are stored privately; only EXIF-stripped display copies are served publicly.
+        </p>
+    </div>
+    <div class="adm-head-actions">
+        <a href="{{ url_for('admin.brand_assets') }}" class="adm-btn adm-btn-outline adm-btn-sm">Brand Assets</a>
+        {% if can_upload %}
+        <a href="{{ url_for('admin.media_upload') }}" class="adm-btn adm-btn-primary adm-btn-sm">+ Upload Asset</a>
+        {% endif %}
+    </div>
+</div>
+
+<form method="get" class="adm-toolbar" aria-label="Filter media assets">
+    <div class="adm-toolbar-field adm-toolbar-search">
+        <label for="media-q">Search filename, key or alt text</label>
+        <input id="media-q" type="search" name="q" value="{{ search_query }}" class="adm-input" placeholder="Search assets...">
+    </div>
+    <div class="adm-toolbar-field">
+        <label for="media-cat">Category</label>
+        <select id="media-cat" name="category" class="adm-select">
+            <option value="all" {% if category_filter == 'all' %}selected{% endif %}>All Categories</option>
+            {% for cat in categories %}
+            <option value="{{ cat }}" {% if category_filter == cat %}selected{% endif %}>{{ cat|upper }}</option>
+            {% endfor %}
+        </select>
+    </div>
+    <div class="adm-toolbar-actions">
+        <button type="submit" class="adm-btn adm-btn-dark adm-btn-sm">Filter</button>
+        {% if search_query or category_filter != 'all' %}
+        <a href="{{ url_for('admin.media_list') }}" class="adm-btn adm-btn-outline adm-btn-sm">Reset</a>
+        {% endif %}
+    </div>
+</form>
+
+<section class="adm-panel">
+    {% if items %}
+    <div class="adm-media-grid">
+        {% for row in items %}
+        {% set asset = row.asset %}
+        <article class="adm-media-card">
+            <a href="{{ url_for('admin.media_detail', asset_id=asset.id) }}" class="adm-media-thumb-box" aria-label="Inspect {{ asset.original_filename }}">
+                {% if row.thumb_url or row.url %}
+                <img src="{{ row.thumb_url or row.url }}" alt="{{ asset.alt_text_en or asset.original_filename }}" loading="lazy">
+                {% else %}
+                <span class="adm-thumb-none">No Preview</span>
+                {% endif %}
+            </a>
+            <div class="adm-media-meta">
+                <div class="adm-table-actions">
+                    <span class="adm-badge adm-mono">{{ asset.category }}</span>
+                    {% if row.in_use %}
+                    <span class="adm-badge adm-badge-success">In Use ({{ row.dependencies|length }})</span>
+                    {% else %}
+                    <span class="adm-badge adm-badge-muted">Unused</span>
+                    {% endif %}
+                </div>
+                <h3 class="adm-media-title" title="{{ asset.original_filename }}">{{ asset.original_filename }}</h3>
+                <p class="adm-media-sub adm-mono">
+                    {{ asset.width or '?' }}&times;{{ asset.height or '?' }}px &middot; {{ (asset.file_size_bytes / 1024)|round(1) }} KB
+                </p>
+                <div class="adm-media-actions">
+                    <a href="{{ url_for('admin.media_detail', asset_id=asset.id) }}" class="adm-btn adm-btn-dark adm-btn-sm">Manage</a>
+                    {% if can_delete and not row.in_use %}
+                    <form method="post" action="{{ url_for('admin.media_delete', asset_id=asset.id) }}" data-confirm="Permanently delete unused media asset '{{ asset.original_filename }}'?">
+                        {{ action_form.hidden_tag() }}
+                        <button type="submit" class="adm-btn adm-btn-outline adm-btn-sm">Delete</button>
+                    </form>
+                    {% endif %}
+                </div>
+            </div>
+        </article>
+        {% endfor %}
+    </div>
+
+    {% if pagination.pages > 1 %}
+    <nav class="adm-pagination" aria-label="Media library pagination">
+        <span>Showing page {{ pagination.page }} of {{ pagination.pages }} ({{ pagination.total }} assets)</span>
+        <div class="adm-table-actions">
+            {% if pagination.has_prev %}
+            <a href="{{ url_for('admin.media_list', page=pagination.prev_page, q=search_query, category=category_filter) }}" class="adm-btn adm-btn-outline adm-btn-sm">Previous</a>
+            {% endif %}
+            {% if pagination.has_next %}
+            <a href="{{ url_for('admin.media_list', page=pagination.next_page, q=search_query, category=category_filter) }}" class="adm-btn adm-btn-outline adm-btn-sm">Next</a>
+            {% endif %}
+        </div>
+    </nav>
+    {% endif %}
+    {% else %}
+    <div class="adm-empty-state">
+        <p>No media assets match your current filter. Upload verified PNG, JPEG, WebP, or favicon ICO assets to reuse across Brand, CMS, and SEO pages.</p>
+        {% if can_upload %}
+        <a href="{{ url_for('admin.media_upload') }}" class="adm-btn adm-btn-primary adm-btn-sm">Upload First Asset</a>
+        {% endif %}
+    </div>
+    {% endif %}
+</section>
+{% endblock %}

@@ -1,0 +1,165 @@
+{% extends "admin/base_admin.html" %}
+
+{% block title %}{{ customer.full_name }} — Customer Profile{% endblock %}
+{% block topbar_title %}Customer Profile{% endblock %}
+
+{% block content %}
+<nav class="adm-breadcrumbs" aria-label="Breadcrumb">
+    <a href="{{ url_for('admin.dashboard') }}">Dashboard</a>
+    <span aria-hidden="true">/</span>
+    <a href="{{ url_for('admin.customers_list') }}">Customers</a>
+    <span aria-hidden="true">/</span>
+    <span aria-current="page">{{ customer.full_name }}</span>
+</nav>
+
+<div class="adm-page-head">
+    <div>
+        <h2>{{ customer.full_name }}</h2>
+        <p class="adm-page-subtitle">
+            {% if customer.company_name %}{{ customer.company_name }} &bull; {% endif %}
+            Customer #{{ customer.id }} &bull; Recorded {{ customer.created_at.strftime('%Y-%m-%d UTC') if customer.created_at else '-' }}
+        </p>
+    </div>
+    <div class="adm-head-actions">
+        <a href="{{ url_for('admin.customers_list') }}" class="adm-btn adm-btn-outline adm-btn-sm">All Customers</a>
+    </div>
+</div>
+
+<section class="adm-kpi-grid" aria-label="Customer history summary">
+    <article class="adm-kpi-card">
+        <span class="adm-kpi-label">Total Enquiries</span>
+        <span class="adm-kpi-value">{{ enquiry_count }}</span>
+    </article>
+    <article class="adm-kpi-card">
+        <span class="adm-kpi-label">First Enquiry</span>
+        <span class="adm-kpi-value">{{ first_enquiry_at.strftime('%Y-%m-%d') if first_enquiry_at else '—' }}</span>
+    </article>
+    <article class="adm-kpi-card">
+        <span class="adm-kpi-label">Latest Enquiry</span>
+        <span class="adm-kpi-value">{{ latest_enquiry_at.strftime('%Y-%m-%d') if latest_enquiry_at else '—' }}</span>
+    </article>
+</section>
+
+<div class="adm-crm-layout">
+    <div class="adm-crm-col">
+        <section class="adm-panel" aria-labelledby="customer-enquiries-heading">
+            <div class="adm-panel-head">
+                <h3 class="adm-panel-title" id="customer-enquiries-heading">Submitted Enquiries ({{ enquiry_count }})</h3>
+            </div>
+
+            {% if enquiries and can_enquiries %}
+            <div class="adm-table-wrap">
+                <table class="adm-table">
+                    <thead>
+                        <tr>
+                            <th scope="col">Reference</th>
+                            <th scope="col">Type</th>
+                            <th scope="col">Subject</th>
+                            <th scope="col">Status</th>
+                            <th scope="col">Date (UTC)</th>
+                            <th scope="col">Open</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for enq in enquiries %}
+                        {% set status_slug = enq.status | lower | replace(' ', '-') %}
+                        <tr>
+                            <td class="adm-mono">{{ enq.reference_number }}</td>
+                            <td>
+                                <span class="adm-badge">{{ 'Quote' if enq.enquiry_type == 'quote' else 'Contact' }}</span>
+                            </td>
+                            <td>{{ enq.subject }}</td>
+                            <td><span class="adm-badge adm-badge-status-{{ status_slug }}">{{ enq.status }}</span></td>
+                            <td class="adm-mono">{{ enq.created_at.strftime('%Y-%m-%d') if enq.created_at else '-' }}</td>
+                            <td>
+                                <a href="{{ url_for('admin.enquiry_detail', enquiry_id=enq.id) }}" class="adm-btn adm-btn-dark adm-btn-sm">View</a>
+                            </td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+            {% elif not can_enquiries %}
+            <div class="adm-empty-state">Enquiry details require <span class="adm-mono">enquiries.view</span> permission.</div>
+            {% else %}
+            <div class="adm-empty-state">No enquiries recorded for this customer.</div>
+            {% endif %}
+        </section>
+    </div>
+
+    <div class="adm-crm-col">
+        <section class="adm-panel" aria-labelledby="customer-contact-card-heading">
+            <div class="adm-panel-head">
+                <h3 class="adm-panel-title" id="customer-contact-card-heading">Contact Details</h3>
+            </div>
+
+            {% if can_manage %}
+            <form method="post" action="{{ url_for('admin.customer_edit', customer_id=customer.id) }}" novalidate>
+                {{ edit_form.hidden_tag() }}
+                <div class="adm-field">
+                    <label class="adm-label" for="{{ edit_form.full_name.id }}">{{ edit_form.full_name.label.text }}</label>
+                    {{ edit_form.full_name(class="adm-input") }}
+                    {% for err in edit_form.full_name.errors %}<p class="adm-field-error">{{ err }}</p>{% endfor %}
+                </div>
+                <div class="adm-field">
+                    <label class="adm-label" for="{{ edit_form.company_name.id }}">{{ edit_form.company_name.label.text }}</label>
+                    {{ edit_form.company_name(class="adm-input") }}
+                    {% for err in edit_form.company_name.errors %}<p class="adm-field-error">{{ err }}</p>{% endfor %}
+                </div>
+                <div class="adm-field">
+                    <label class="adm-label" for="{{ edit_form.phone.id }}">{{ edit_form.phone.label.text }}</label>
+                    {{ edit_form.phone(class="adm-input adm-mono") }}
+                    <p class="adm-help">Phone numbers are normalized cleanly; duplicate lines across distinct contacts are permitted.</p>
+                    {% for err in edit_form.phone.errors %}<p class="adm-field-error">{{ err }}</p>{% endfor %}
+                </div>
+                <div class="adm-field">
+                    <label class="adm-label" for="{{ edit_form.email.id }}">{{ edit_form.email.label.text }}</label>
+                    {{ edit_form.email(class="adm-input") }}
+                    {% for err in edit_form.email.errors %}<p class="adm-field-error">{{ err }}</p>{% endfor %}
+                </div>
+                <div class="adm-field">
+                    <label class="adm-label" for="{{ edit_form.preferred_language.id }}">{{ edit_form.preferred_language.label.text }}</label>
+                    {{ edit_form.preferred_language(class="adm-select") }}
+                    {% for err in edit_form.preferred_language.errors %}<p class="adm-field-error">{{ err }}</p>{% endfor %}
+                </div>
+                <div class="adm-field">
+                    <label class="adm-label" for="{{ edit_form.notes.id }}">{{ edit_form.notes.label.text }}</label>
+                    {{ edit_form.notes(class="adm-textarea", rows=3) }}
+                    {% for err in edit_form.notes.errors %}<p class="adm-field-error">{{ err }}</p>{% endfor %}
+                </div>
+                <button type="submit" class="adm-btn adm-btn-primary adm-btn-block">Save Customer Profile</button>
+            </form>
+            {% else %}
+            <dl class="adm-meta-list">
+                <div class="adm-meta-row">
+                    <dt>Full Name</dt>
+                    <dd>{{ customer.full_name }}</dd>
+                </div>
+                <div class="adm-meta-row">
+                    <dt>Company</dt>
+                    <dd>{{ customer.company_name or '—' }}</dd>
+                </div>
+                <div class="adm-meta-row">
+                    <dt>Phone</dt>
+                    <dd class="adm-mono">{{ customer.phone }}</dd>
+                </div>
+                <div class="adm-meta-row">
+                    <dt>Email</dt>
+                    <dd>{{ customer.email or '—' }}</dd>
+                </div>
+                <div class="adm-meta-row">
+                    <dt>Preferred Language</dt>
+                    <dd>{{ 'Marathi' if customer.preferred_language == 'mr' else 'English' }}</dd>
+                </div>
+                {% if customer.notes %}
+                <div class="adm-meta-row">
+                    <dt>Internal Notes</dt>
+                    <dd>{{ customer.notes }}</dd>
+                </div>
+                {% endif %}
+            </dl>
+            {% endif %}
+        </section>
+    </div>
+</div>
+{% endblock %}

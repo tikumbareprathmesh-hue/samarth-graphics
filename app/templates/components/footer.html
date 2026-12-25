@@ -1,0 +1,87 @@
+{% from "components/macros.html" import brand_logo_svg, language_switcher %}
+{% set footer_wa = business_settings.whatsapp_url if business_settings and business_settings.whatsapp_url else none %}
+{% set footer_socials = business_settings.socials if business_settings and business_settings.socials else [] %}
+{% set footer_has_instagram = namespace(value=false) %}
+
+<footer class="site-footer">
+    <div class="container">
+        <div class="site-footer__main">
+            <div class="site-footer__brand">
+                <a href="{{ url_for('main.index', lang_code=current_lang) }}" class="brand-lockup"
+                    aria-label="{{ site_brand_name }}">
+                    {{ brand_logo_svg(dark=true, logo_url=url_for('static', filename='images/namesmrthw.png', v=2),
+                    brand_name=site_brand_name) }}
+                </a>
+            </div>
+
+            <nav class="site-footer__nav-wrap" aria-label="{{ t('footer.navigation_heading') }}">
+                <ul class="site-footer__nav-inline">
+                    <li><a class="site-footer__link" href="{{ url_for('main.index', lang_code=current_lang) }}">{{ t('nav.home') }}</a></li>
+                    <li><a class="site-footer__link" href="{{ url_for('portfolio.index', lang_code=current_lang) }}">{{ t('nav.portfolio') }}</a></li>
+                    <li><a class="site-footer__link" href="{{ url_for('portfolio.videos', lang_code=current_lang) }}">{{ t('nav.videos') }}</a></li>
+                    <li><a class="site-footer__link" href="{{ url_for('main.about', lang_code=current_lang) }}">{{ t('nav.about') }}</a></li>
+                    <li><a class="site-footer__link" href="{{ url_for('main.contact', lang_code=current_lang) }}">{{ t('nav.contact') }}</a></li>
+                </ul>
+            </nav>
+
+            <div class="site-footer__right">
+                {% if not business_settings or business_settings.footer_show_socials %}
+                <nav class="site-footer__socials" aria-label="{{ t('footer.social_media') }}">
+                    {% for social in footer_socials %}
+                    {% set lbl = social.label | lower %}
+                    {% if lbl == 'instagram' %}
+                    {% set footer_has_instagram.value = true %}
+                    {% endif %}
+                    <a class="site-footer__social-link" href="{{ social.url }}" target="_blank" rel="noopener noreferrer" aria-label="{{ social.label }}">
+                        {% if lbl == 'youtube' %}
+                        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M23.5 6.2a3 3 0 0 0-2.1-2.1C19.5 3.5 12 3.5 12 3.5s-7.5 0-9.4.6A3 3 0 0 0 .5 6.2 31.3 31.3 0 0 0 0 12a31.3 31.3 0 0 0 .5 5.8 3 3 0 0 0 2.1 2.1c1.9.6 9.4.6 9.4.6s7.5 0 9.4-.6a3 3 0 0 0 2.1-2.1A31.3 31.3 0 0 0 24 12a31.3 31.3 0 0 0-.5-5.8ZM9.6 15.6V8.4l6.3 3.6-6.3 3.6Z"/></svg>
+                        {% elif lbl == 'instagram' %}
+                        <svg class="site-footer__social-svg--stroke" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="5"/><circle cx="12" cy="12" r="4"/><circle class="site-footer__instagram-dot" cx="17.5" cy="6.8" r="1"/></svg>
+                        {% elif lbl == 'facebook' %}
+                        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14 13.5h2.5l1-4H14v-2c0-1.03 0-2 2-2h1.5V2.14c-.326-.043-1.557-.14-2.857-.14C11.928 2 10 3.657 10 6.7v2.8H7v4h3V22h4v-8.5Z"/></svg>
+                        {% elif lbl == 'linkedin' %}
+                        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M19 3a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h14m-.5 15.5v-5.3a3.26 3.26 0 0 0-3.26-3.26c-.85 0-1.84.52-2.28 1.3v-1.11h-2.79v8.37h2.79v-4.93c0-.77.62-1.4 1.39-1.4a1.4 1.4 0 0 1 1.4 1.4v4.93h2.75M6.88 8.56a1.68 1.68 0 0 0 1.68-1.68c0-.93-.75-1.69-1.68-1.69a1.69 1.69 0 0 0-1.69 1.69c0 .93.76 1.68 1.69 1.68m1.39 9.94v-8.37H5.5v8.37h2.77Z"/></svg>
+                        {% else %}
+                        <svg class="site-footer__social-svg--stroke" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M3.6 9h16.8M3.6 15h16.8M12 3a14.5 14.5 0 0 0 0 18M12 3a14.5 14.5 0 0 1 0 18"/></svg>
+                        {% endif %}
+                    </a>
+                    {% endfor %}
+                    {% if not footer_has_instagram.value %}
+                    <a class="site-footer__social-link" href="https://www.instagram.com/samarth_graphics.4/" target="_blank" rel="noopener noreferrer" aria-label="{{ t('footer.instagram') }}">
+                        <svg class="site-footer__social-svg--stroke" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="5"/><circle cx="12" cy="12" r="4"/><circle class="site-footer__instagram-dot" cx="17.5" cy="6.8" r="1"/></svg>
+                    </a>
+                    {% endif %}
+                    {% if footer_wa %}
+                    <a class="site-footer__social-link" href="{{ footer_wa }}" target="_blank" rel="noopener noreferrer" aria-label="{{ t('contact.whatsapp_label') }}">
+                        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20.5 3.5A11.8 11.8 0 0 0 12.1 0C5.6 0 .3 5.3.3 11.8c0 2.1.6 4.1 1.6 5.9L.2 24l6.5-1.7a11.8 11.8 0 0 0 5.4 1.3h.1c6.5 0 11.8-5.3 11.8-11.8 0-3.1-1.2-6.1-3.5-8.3ZM12.1 21.6c-1.7 0-3.4-.5-4.9-1.4l-.4-.2-3.8 1 1-3.7-.3-.4a9.7 9.7 0 1 1 8.4 4.7Zm5.3-7.3c-.3-.2-1.7-.8-2-.9-.3-.1-.5-.2-.7.2-.2.3-.7.9-.9 1.1-.2.2-.3.2-.7.1-.3-.2-1.2-.5-2.3-1.5-.9-.8-1.5-1.7-1.7-2-.2-.3 0-.5.1-.6l.5-.6.3-.5c.1-.2 0-.4 0-.5l-.9-2.1c-.2-.5-.5-.4-.7-.4H8c-.2 0-.5.1-.8.4-.3.3-1 1-1 2.4s1 2.7 1.1 2.9c.2.2 2 3.1 4.9 4.3.7.3 1.3.5 1.7.6.7.2 1.4.2 1.9.1.6-.1 1.7-.7 1.9-1.3.2-.6.2-1.2.2-1.3-.1-.1-.3-.2-.6-.4Z"/></svg>
+                    </a>
+                    {% endif %}
+                </nav>
+                {% endif %}
+            </div>
+        </div>
+
+        <div class="site-footer__bottom">
+            <p class="site-footer__copyright">
+                {{ business_settings.footer_copyright if business_settings and business_settings.footer_copyright else t('footer.copyright_line', year=current_year) }}
+            </p>
+            <div class="site-footer__bottom-meta">
+                {% if business_settings and business_settings.footer_quick_links %}
+                <nav class="site-footer__legal-links" aria-label="{{ t('footer.navigation_heading') }}">
+                    {% for qlink in business_settings.footer_quick_links %}
+                    <a class="site-footer__legal-link" href="{{ qlink.url }}">{{ qlink.label }}</a>
+                    {% endfor %}
+                </nav>
+                {% endif %}
+                <nav class="site-footer__legal-links" aria-label="{{ t('footer.legal_heading') }}">
+                    <a class="site-footer__legal-link" href="{{ url_for('services.index', lang_code=current_lang) }}">{{ t('nav.services') }}</a>
+                    <a class="site-footer__legal-link" href="{{ url_for('main.privacy', lang_code=current_lang) }}">{{
+                        t('nav.privacy') }}</a>
+                    <a class="site-footer__legal-link" href="{{ url_for('main.terms', lang_code=current_lang) }}">{{
+                        t('nav.terms') }}</a>
+                </nav>
+                {{ language_switcher(current_lang, lang_switch_urls, t, dark=true) }}
+            </div>
+        </div>
+    </div>
+</footer>

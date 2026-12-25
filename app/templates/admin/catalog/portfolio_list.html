@@ -1,0 +1,137 @@
+{% extends "admin/base_admin.html" %}
+
+{% block title %}All Posts{% endblock %}
+{% block topbar_title %}All Posts{% endblock %}
+
+{% block content %}
+<header class="studio-page-head">
+    <div>
+        <p class="studio-eyebrow">CONTENT LIBRARY</p>
+        <h2>All Posts</h2>
+        <p class="adm-page-subtitle">Manage published work and drafts in one place.</p>
+    </div>
+    <div class="studio-page-actions">
+        <a href="{{ url_for('admin.portfolio_categories_list') }}" class="adm-btn adm-btn-outline">Manage Categories</a>
+        {% if can_manage %}
+        <a href="{{ url_for('admin.portfolio_create') }}" class="adm-btn adm-btn-primary">+ Add New Post</a>
+        {% endif %}
+    </div>
+</header>
+
+<form method="get" class="studio-filters" aria-label="Filter posts">
+    <label class="studio-search">
+        <span class="sr-only">Search posts</span>
+        <input name="q" type="search" class="adm-input" value="{{ search_query }}" placeholder="Search posts by title or description">
+    </label>
+    <label>
+        <span class="sr-only">Category</span>
+        <select name="category" class="adm-select">
+            <option value="">All Categories</option>
+            {% for cat in categories %}
+            <option value="{{ cat.id }}" {% if selected_category == cat.id %}selected{% endif %}>{{ cat.name_en }}</option>
+            {% endfor %}
+        </select>
+    </label>
+    <label>
+        <span class="sr-only">Post status</span>
+        <select name="status" class="adm-select">
+            <option value="all" {% if status_filter == 'all' %}selected{% endif %}>All Statuses</option>
+            <option value="published" {% if status_filter == 'published' %}selected{% endif %}>Published</option>
+            <option value="draft" {% if status_filter == 'draft' %}selected{% endif %}>Draft</option>
+        </select>
+    </label>
+    <label>
+        <span class="sr-only">Post type</span>
+        <select name="media" class="adm-select">
+            <option value="all" {% if media_filter == 'all' %}selected{% endif %}>All Media</option>
+            <option value="photo" {% if media_filter == 'photo' %}selected{% endif %}>Photos</option>
+            <option value="video" {% if media_filter == 'video' %}selected{% endif %}>Videos</option>
+        </select>
+    </label>
+    <label>
+        <span class="sr-only">Showcase type</span>
+        <select name="domain" class="adm-select">
+            <option value="all" {% if domain_filter == 'all' %}selected{% endif %}>All Work</option>
+            <option value="banner" {% if domain_filter == 'banner' %}selected{% endif %}>Banner Designs</option>
+            <option value="bailgada_video" {% if domain_filter == 'bailgada_video' %}selected{% endif %}>Bailgada Videos</option>
+            <option value="general" {% if domain_filter == 'general' %}selected{% endif %}>General Creative</option>
+        </select>
+    </label>
+    <button type="submit" class="adm-btn adm-btn-dark">Apply</button>
+    {% if search_query or selected_category or status_filter != 'all' or media_filter != 'all' or domain_filter != 'all' %}
+    <a href="{{ url_for('admin.portfolio_list') }}" class="adm-btn adm-btn-outline">Reset</a>
+    {% endif %}
+</form>
+
+{% if rows %}
+<section class="studio-content-grid" aria-label="Portfolio posts">
+    {% for row in rows %}
+    {% set proj = row.project %}
+    <article class="studio-content-card">
+        <a class="studio-content-media" href="{{ url_for('admin.portfolio_edit', project_id=proj.id) }}" aria-label="Edit {{ row.title_en }}">
+            {% if row.thumb_url %}
+            <img src="{{ row.thumb_url }}" alt="{{ row.title_en }}" loading="lazy">
+            {% elif proj.video_media_path or proj.external_embed_url %}
+            <span class="studio-video-placeholder">Video post</span>
+            {% else %}
+            <span class="studio-video-placeholder">No preview image</span>
+            {% endif %}
+            {% if proj.video_media_path or proj.external_embed_url %}<span class="studio-media-kind">Video</span>{% endif %}
+            <span class="studio-status {{ 'is-published' if proj.is_published else 'is-draft' }}">{{ 'Published' if proj.is_published else 'Draft' }}</span>
+        </a>
+        <div class="studio-content-body">
+            <div class="studio-content-heading">
+                <h3>{{ row.title_en }}</h3>
+                <span class="studio-content-date">{{ proj.updated_at.strftime('%d %b %Y') if proj.updated_at else '—' }}</span>
+            </div>
+            <p class="studio-content-category">{{ proj.category.name_en if proj.category else 'Uncategorized' }}</p>
+            {% if row.title_mr %}<p class="studio-content-marathi" lang="mr">{{ row.title_mr }}</p>{% endif %}
+            <div class="studio-content-stats">
+                <span>{{ row.likes_count }} likes</span>
+                <span>{{ row.media_count }} {{ 'images' if row.media_count != 1 else 'image' }}</span>
+            </div>
+            <div class="studio-content-actions">
+                {% if proj.is_published and proj.category and proj.category.is_active %}
+                <a href="{{ url_for('portfolio.detail', lang_code='en', slug=proj.slug) }}" target="_blank" rel="noopener noreferrer" class="adm-btn adm-btn-outline adm-btn-sm">View</a>
+                {% endif %}
+                <a href="{{ url_for('admin.portfolio_media', project_id=proj.id) }}" class="adm-btn adm-btn-outline adm-btn-sm">Media</a>
+                {% if can_manage %}
+                <a href="{{ url_for('admin.portfolio_edit', project_id=proj.id) }}" class="adm-btn adm-btn-outline adm-btn-sm">Edit</a>
+                <form method="post" action="{{ url_for('admin.portfolio_toggle', project_id=proj.id) }}">
+                    {{ action_form.hidden_tag() }}
+                    <button type="submit" class="adm-btn adm-btn-outline adm-btn-sm">{{ 'Unpublish' if proj.is_published else 'Publish' }}</button>
+                </form>
+                <form method="post" action="{{ url_for('admin.portfolio_delete', project_id=proj.id) }}" data-confirm="Archive '{{ row.title_en }}'? This hides it from the public gallery.">
+                    {{ action_form.hidden_tag() }}
+                    <button type="submit" class="adm-btn adm-btn-danger adm-btn-sm">Archive</button>
+                </form>
+                {% endif %}
+            </div>
+        </div>
+    </article>
+    {% endfor %}
+</section>
+
+{% if pagination.pages > 1 %}
+<nav class="studio-pagination" aria-label="Post pages">
+    <span>Page {{ pagination.page }} of {{ pagination.pages }} · {{ pagination.total }} posts</span>
+    <div>
+        {% if pagination.has_prev %}
+        <a href="{{ url_for('admin.portfolio_list', q=search_query or none, category=selected_category or none, status=status_filter, media=media_filter, domain=domain_filter, page=pagination.prev_page) }}" class="adm-btn adm-btn-outline adm-btn-sm">Previous</a>
+        {% endif %}
+        {% if pagination.has_next %}
+        <a href="{{ url_for('admin.portfolio_list', q=search_query or none, category=selected_category or none, status=status_filter, media=media_filter, domain=domain_filter, page=pagination.next_page) }}" class="adm-btn adm-btn-outline adm-btn-sm">Next</a>
+        {% endif %}
+    </div>
+</nav>
+{% else %}
+<div class="studio-pagination"><span>{{ pagination.total }} posts</span></div>
+{% endif %}
+{% else %}
+<section class="studio-panel studio-empty">
+    <strong>No posts match these filters</strong>
+    <p>Try changing your search or create a new post.</p>
+    {% if can_manage %}<a href="{{ url_for('admin.portfolio_create') }}" class="adm-btn adm-btn-primary adm-btn-sm">+ Add New Post</a>{% endif %}
+</section>
+{% endif %}
+{% endblock %}

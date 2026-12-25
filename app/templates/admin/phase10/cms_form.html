@@ -1,0 +1,228 @@
+{% extends "admin/base_admin.html" %}
+
+{% set is_edit = (mode == 'edit') %}
+
+{% block title %}{{ ('Edit ' + content.page_key + '.' + content.section_key) if is_edit else 'Create CMS Section' }}{% endblock %}
+{% block topbar_title %}{{ ('CMS: ' + content.page_key + '.' + content.section_key) if is_edit else 'New CMS Section' }}{% endblock %}
+
+{% block content %}
+<nav class="adm-breadcrumbs" aria-label="Breadcrumb">
+    <a href="{{ url_for('admin.dashboard') }}">Dashboard</a>
+    <span aria-hidden="true">/</span>
+    <a href="{{ url_for('admin.cms_list') }}">Website CMS</a>
+    <span aria-hidden="true">/</span>
+    <span aria-current="page">{{ 'Edit Section' if is_edit else 'New Section' }}</span>
+</nav>
+
+<div class="adm-page-head">
+    <div>
+        <h2>{{ ('Edit ' + content.page_key|title + ' — ' + content.section_key) if is_edit else 'Create Bilingual CMS Content Block' }}</h2>
+        <p class="adm-page-subtitle">
+            Structured plain-text fields prevent unsafe HTML/XSS. Draft edits stay isolated from visitors until explicitly published.
+        </p>
+    </div>
+    <div class="adm-head-actions">
+        {% if is_edit %}
+            {% if content.publish_status == 'published' %}
+            <span class="adm-badge adm-badge-success">Live Published</span>
+            {% else %}
+            <span class="adm-badge adm-badge-muted">Draft Only</span>
+            {% endif %}
+            {% if content.has_draft_changes %}
+            <span class="adm-badge adm-badge-status-revised">Pending Draft Staged</span>
+            {% endif %}
+            <a href="{{ url_for('admin.cms_preview', content_id=content.id, mode='draft') }}" class="adm-btn adm-btn-outline adm-btn-sm">Preview Draft</a>
+        {% endif %}
+        <a href="{{ url_for('admin.cms_list') }}" class="adm-btn adm-btn-outline adm-btn-sm">Back to CMS</a>
+    </div>
+</div>
+
+<form
+    method="post"
+    action="{{ url_for('admin.cms_edit', content_id=content.id) if is_edit else url_for('admin.cms_create') }}"
+    data-unsaved-guard
+    novalidate
+>
+    {{ form.hidden_tag() }}
+
+    <section class="adm-panel">
+        <div class="adm-panel-head">
+            <h3 class="adm-panel-title">Section Placement &amp; Media</h3>
+        </div>
+        <div class="adm-bilingual-grid">
+            <div class="adm-field">
+                <label class="adm-label" for="{{ form.page_key.id }}">{{ form.page_key.label.text }}</label>
+                {{ form.page_key(class="adm-select", disabled=is_edit, **{"data-cms-page-select": "1"}) }}
+                {% for err in form.page_key.errors %}<p class="adm-field-error">{{ err }}</p>{% endfor %}
+            </div>
+            <div class="adm-field">
+                <label class="adm-label" for="{{ form.section_key.id }}">{{ form.section_key.label.text }}</label>
+                {{ form.section_key(class="adm-input adm-mono", readonly=is_edit, **{"data-cms-section-input": "1"}) }}
+                {% if not is_edit %}
+                <div class="adm-preset-row">
+                    {% for pg_key, sec_list in section_catalog.items() %}
+                    <div class="adm-table-actions" data-preset-group="{{ pg_key }}">
+                        {% for skey, slbl in sec_list %}
+                        <button type="button" class="adm-btn adm-btn-outline adm-btn-sm" data-cms-preset-btn data-section-key="{{ skey }}" title="{{ slbl }}">{{ skey }}</button>
+                        {% endfor %}
+                    </div>
+                    {% endfor %}
+                </div>
+                {% endif %}
+                {% for err in form.section_key.errors %}<p class="adm-field-error">{{ err }}</p>{% endfor %}
+            </div>
+        </div>
+        <div class="adm-bilingual-grid">
+            <div class="adm-field">
+                <label class="adm-label" for="{{ form.media_asset_id.id }}">{{ form.media_asset_id.label.text }}</label>
+                {{ form.media_asset_id(class="adm-select") }}
+                {% for err in form.media_asset_id.errors %}<p class="adm-field-error">{{ err }}</p>{% endfor %}
+            </div>
+            <div class="adm-bilingual-grid">
+                <div class="adm-field">
+                    <label class="adm-label" for="{{ form.display_order.id }}">{{ form.display_order.label.text }}</label>
+                    {{ form.display_order(class="adm-input adm-mono") }}
+                </div>
+                <div class="adm-field">
+                    <label class="adm-check-row adm-help-spaced">
+                        {{ form.is_active }} <span>{{ form.is_active.label.text }}</span>
+                    </label>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <div class="adm-bilingual-grid">
+        <section class="adm-panel">
+            <div class="adm-panel-head">
+                <h3 class="adm-panel-title">English Copy (EN)</h3>
+            </div>
+            <div class="adm-field">
+                <label class="adm-label" for="{{ form.eyebrow_en.id }}">{{ form.eyebrow_en.label.text }}</label>
+                {{ form.eyebrow_en(class="adm-input") }}
+            </div>
+            <div class="adm-field">
+                <label class="adm-label" for="{{ form.title_en.id }}">{{ form.title_en.label.text }}</label>
+                {{ form.title_en(class="adm-input") }}
+                {% for err in form.title_en.errors %}<p class="adm-field-error">{{ err }}</p>{% endfor %}
+            </div>
+            <div class="adm-field">
+                <label class="adm-label" for="{{ form.body_en.id }}">{{ form.body_en.label.text }}</label>
+                {{ form.body_en(class="adm-textarea", rows=6) }}
+                <p class="adm-help">Separate paragraphs with a blank line.</p>
+            </div>
+            <div class="adm-bilingual-grid">
+                <div class="adm-field">
+                    <label class="adm-label" for="{{ form.primary_cta_label_en.id }}">{{ form.primary_cta_label_en.label.text }}</label>
+                    {{ form.primary_cta_label_en(class="adm-input") }}
+                </div>
+                <div class="adm-field">
+                    <label class="adm-label" for="{{ form.primary_cta_url_en.id }}">{{ form.primary_cta_url_en.label.text }}</label>
+                    {{ form.primary_cta_url_en(class="adm-input adm-mono") }}
+                    {% for err in form.primary_cta_url_en.errors %}<p class="adm-field-error">{{ err }}</p>{% endfor %}
+                </div>
+            </div>
+            <div class="adm-bilingual-grid">
+                <div class="adm-field">
+                    <label class="adm-label" for="{{ form.secondary_cta_label_en.id }}">{{ form.secondary_cta_label_en.label.text }}</label>
+                    {{ form.secondary_cta_label_en(class="adm-input") }}
+                </div>
+                <div class="adm-field">
+                    <label class="adm-label" for="{{ form.secondary_cta_url_en.id }}">{{ form.secondary_cta_url_en.label.text }}</label>
+                    {{ form.secondary_cta_url_en(class="adm-input adm-mono") }}
+                    {% for err in form.secondary_cta_url_en.errors %}<p class="adm-field-error">{{ err }}</p>{% endfor %}
+                </div>
+            </div>
+        </section>
+
+        <section class="adm-panel">
+            <div class="adm-panel-head">
+                <h3 class="adm-panel-title">Marathi Copy (मराठी)</h3>
+            </div>
+            <div class="adm-field">
+                <label class="adm-label" for="{{ form.eyebrow_mr.id }}">{{ form.eyebrow_mr.label.text }}</label>
+                {{ form.eyebrow_mr(class="adm-input") }}
+            </div>
+            <div class="adm-field">
+                <label class="adm-label" for="{{ form.title_mr.id }}">{{ form.title_mr.label.text }}</label>
+                {{ form.title_mr(class="adm-input") }}
+            </div>
+            <div class="adm-field">
+                <label class="adm-label" for="{{ form.body_mr.id }}">{{ form.body_mr.label.text }}</label>
+                {{ form.body_mr(class="adm-textarea", rows=6) }}
+                <p class="adm-help">नवीन परिच्छेदासाठी रिकामी ओळ सोडा.</p>
+            </div>
+            <div class="adm-bilingual-grid">
+                <div class="adm-field">
+                    <label class="adm-label" for="{{ form.primary_cta_label_mr.id }}">{{ form.primary_cta_label_mr.label.text }}</label>
+                    {{ form.primary_cta_label_mr(class="adm-input") }}
+                </div>
+                <div class="adm-field">
+                    <label class="adm-label" for="{{ form.primary_cta_url_mr.id }}">{{ form.primary_cta_url_mr.label.text }}</label>
+                    {{ form.primary_cta_url_mr(class="adm-input adm-mono") }}
+                    {% for err in form.primary_cta_url_mr.errors %}<p class="adm-field-error">{{ err }}</p>{% endfor %}
+                </div>
+            </div>
+            <div class="adm-bilingual-grid">
+                <div class="adm-field">
+                    <label class="adm-label" for="{{ form.secondary_cta_label_mr.id }}">{{ form.secondary_cta_label_mr.label.text }}</label>
+                    {{ form.secondary_cta_label_mr(class="adm-input") }}
+                </div>
+                <div class="adm-field">
+                    <label class="adm-label" for="{{ form.secondary_cta_url_mr.id }}">{{ form.secondary_cta_url_mr.label.text }}</label>
+                    {{ form.secondary_cta_url_mr(class="adm-input adm-mono") }}
+                    {% for err in form.secondary_cta_url_mr.errors %}<p class="adm-field-error">{{ err }}</p>{% endfor %}
+                </div>
+            </div>
+        </section>
+    </div>
+
+    <div class="adm-sticky-savebar adm-head-actions">
+        <button type="submit" name="save_action" value="draft" class="adm-btn adm-btn-dark">Save as Draft</button>
+        {% if can_publish %}
+        <button type="submit" name="save_action" value="publish" class="adm-btn adm-btn-primary">Save &amp; Publish Live</button>
+        {% endif %}
+    </div>
+</form>
+
+{% if is_edit and content.revisions %}
+<section class="adm-panel adm-help-spaced" aria-labelledby="cms-rev-heading">
+    <div class="adm-panel-head">
+        <h3 class="adm-panel-title" id="cms-rev-heading">Revision History ({{ content.revisions | length }})</h3>
+    </div>
+    <div class="adm-table-wrap">
+        <table class="adm-table">
+            <thead>
+                <tr>
+                    <th scope="col">Rev #</th>
+                    <th scope="col">Action</th>
+                    <th scope="col">State</th>
+                    <th scope="col">Summary</th>
+                    <th scope="col">Admin &amp; Date (UTC)</th>
+                    <th scope="col">Restore</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for rev in content.revisions[:15] %}
+                <tr>
+                    <td class="adm-mono">v{{ rev.revision_number }}</td>
+                    <td>{{ rev.action }}</td>
+                    <td><span class="adm-badge">{{ rev.publish_status }}</span></td>
+                    <td>{{ rev.change_summary or '—' }}</td>
+                    <td class="adm-mono">{{ rev.created_by_admin.username if rev.created_by_admin else 'System' }} &bull; {{ rev.created_at.strftime('%Y-%m-%d %H:%M') if rev.created_at else '-' }}</td>
+                    <td>
+                        <form method="post" action="{{ url_for('admin.cms_restore_revision', content_id=content.id, rev_id=rev.id) }}" data-confirm="Restore revision v{{ rev.revision_number }} into editable Draft?">
+                            {{ action_form.hidden_tag() }}
+                            <button type="submit" class="adm-btn adm-btn-outline adm-btn-sm">Load into Draft</button>
+                        </form>
+                    </td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</section>
+{% endif %}
+
+<script type="module" src="{{ url_for('static', filename='js/admin_phase10.js') }}"></script>
+{% endblock %}

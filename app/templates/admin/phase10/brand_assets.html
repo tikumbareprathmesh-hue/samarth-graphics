@@ -1,0 +1,129 @@
+{% extends "admin/base_admin.html" %}
+
+{% block title %}Brand Assets{% endblock %}
+{% block topbar_title %}Brand Identity Assets{% endblock %}
+
+{% block content %}
+<nav class="adm-breadcrumbs" aria-label="Breadcrumb">
+    <a href="{{ url_for('admin.dashboard') }}">Dashboard</a>
+    <span aria-hidden="true">/</span>
+    <a href="{{ url_for('admin.business_settings') }}">Business Settings</a>
+    <span aria-hidden="true">/</span>
+    <span aria-current="page">Brand Assets</span>
+</nav>
+
+<div class="adm-page-head">
+    <div>
+        <h2>Logos, Favicon &amp; Social Share Identity</h2>
+        <p class="adm-page-subtitle">
+            Assign verified Media Library assets or upload fresh logos and favicons. Public templates fall back gracefully when slots are empty.
+        </p>
+    </div>
+    <div class="adm-head-actions">
+        <a href="{{ url_for('admin.business_settings') }}" class="adm-btn adm-btn-outline adm-btn-sm">Business Settings</a>
+        <a href="{{ url_for('admin.media_list') }}" class="adm-btn adm-btn-outline adm-btn-sm">Media Library</a>
+    </div>
+</div>
+
+<form method="post" action="{{ url_for('admin.brand_assets') }}" enctype="multipart/form-data" data-unsaved-guard novalidate>
+    {{ form.hidden_tag() }}
+
+    <div class="adm-brand-grid">
+        <article class="adm-panel">
+            <div class="adm-panel-head">
+                <h3 class="adm-panel-title">Primary Logo (Light Header)</h3>
+            </div>
+            <div class="adm-brand-preview adm-brand-preview--light">
+                {% if logo_url %}<img src="{{ logo_url }}" alt="Primary Logo Preview">{% else %}<span class="adm-thumb-none">SVG Fallback Active</span>{% endif %}
+            </div>
+            <div class="adm-field">
+                <label class="adm-label" for="{{ form.logo_asset_key.id }}">Select from Media Library</label>
+                {{ form.logo_asset_key(class="adm-select") }}
+            </div>
+            <div class="adm-field">
+                <label class="adm-label" for="{{ form.logo_file.id }}">{{ form.logo_file.label.text }}</label>
+                {{ form.logo_file(class="adm-input") }}
+                {% for err in form.logo_file.errors %}<p class="adm-field-error">{{ err }}</p>{% endfor %}
+            </div>
+        </article>
+
+        <article class="adm-panel">
+            <div class="adm-panel-head">
+                <h3 class="adm-panel-title">Alternate Logo (Dark Footer)</h3>
+            </div>
+            <div class="adm-brand-preview adm-brand-preview--dark">
+                {% if logo_dark_url %}<img src="{{ logo_dark_url }}" alt="Dark Logo Preview">{% else %}<span class="adm-thumb-none">Uses Primary / Fallback</span>{% endif %}
+            </div>
+            <div class="adm-field">
+                <label class="adm-label" for="{{ form.logo_dark_asset_key.id }}">Select from Media Library</label>
+                {{ form.logo_dark_asset_key(class="adm-select") }}
+            </div>
+            <div class="adm-field">
+                <label class="adm-label" for="{{ form.logo_dark_file.id }}">{{ form.logo_dark_file.label.text }}</label>
+                {{ form.logo_dark_file(class="adm-input") }}
+                {% for err in form.logo_dark_file.errors %}<p class="adm-field-error">{{ err }}</p>{% endfor %}
+            </div>
+        </article>
+
+        <article class="adm-panel">
+            <div class="adm-panel-head">
+                <h3 class="adm-panel-title">Site Favicon</h3>
+            </div>
+            <div class="adm-brand-preview adm-brand-preview--light">
+                {% if favicon_url %}<img src="{{ favicon_url }}" alt="Favicon Preview">{% else %}<span class="adm-thumb-none">No Favicon Set</span>{% endif %}
+            </div>
+            <div class="adm-field">
+                <label class="adm-label" for="{{ form.favicon_asset_key.id }}">Select from Media Library</label>
+                {{ form.favicon_asset_key(class="adm-select") }}
+            </div>
+            <div class="adm-field">
+                <label class="adm-label" for="{{ form.favicon_file.id }}">{{ form.favicon_file.label.text }}</label>
+                {{ form.favicon_file(class="adm-input") }}
+                {% for err in form.favicon_file.errors %}<p class="adm-field-error">{{ err }}</p>{% endfor %}
+            </div>
+        </article>
+
+        <article class="adm-panel">
+            <div class="adm-panel-head">
+                <h3 class="adm-panel-title">Default Social Share (OG) Image</h3>
+            </div>
+            <div class="adm-brand-preview adm-brand-preview--light">
+                {% if og_url %}<img src="{{ og_url }}" alt="Social Share Preview">{% else %}<span class="adm-thumb-none">No Default OG Image</span>{% endif %}
+            </div>
+            <div class="adm-field">
+                <label class="adm-label" for="{{ form.og_image_asset_key.id }}">Select from Media Library</label>
+                {{ form.og_image_asset_key(class="adm-select") }}
+            </div>
+            <div class="adm-field">
+                <label class="adm-label" for="{{ form.og_image_file.id }}">{{ form.og_image_file.label.text }}</label>
+                {{ form.og_image_file(class="adm-input") }}
+                {% for err in form.og_image_file.errors %}<p class="adm-field-error">{{ err }}</p>{% endfor %}
+            </div>
+        </article>
+
+        <article class="adm-panel">
+            <div class="adm-panel-head">
+                <h3 class="adm-panel-title">Owner / Studio Photograph</h3>
+            </div>
+            <div class="adm-brand-preview adm-brand-preview--light">
+                {% if owner_photo_url %}<img src="{{ owner_photo_url }}" alt="Owner / Studio Preview">{% else %}<span class="adm-thumb-none">No Owner Photo Set</span>{% endif %}
+            </div>
+            <div class="adm-field">
+                <label class="adm-label" for="{{ form.owner_photo_asset_key.id }}">Select from Media Library</label>
+                {{ form.owner_photo_asset_key(class="adm-select") }}
+            </div>
+            <div class="adm-field">
+                <label class="adm-label" for="{{ form.owner_photo_file.id }}">{{ form.owner_photo_file.label.text }}</label>
+                {{ form.owner_photo_file(class="adm-input") }}
+                {% for err in form.owner_photo_file.errors %}<p class="adm-field-error">{{ err }}</p>{% endfor %}
+            </div>
+        </article>
+    </div>
+
+    <div class="adm-sticky-savebar">
+        <button type="submit" class="adm-btn adm-btn-primary">Save Brand Assignments</button>
+    </div>
+</form>
+
+<script type="module" src="{{ url_for('static', filename='js/admin_phase10.js') }}"></script>
+{% endblock %}

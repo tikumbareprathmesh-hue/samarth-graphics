@@ -1,0 +1,167 @@
+{% extends "base.html" %}
+{% from "components/macros.html" import breadcrumbs, empty_state, lightbox_modal, pagination_bar, section_heading,
+video_player %}
+
+{% block title %}{{ t('portfolio.page_title') }}{% endblock %}
+{% block meta_description %}{{ t('portfolio.meta_description') }}{% endblock %}
+
+{% block breadcrumbs %}
+{{ breadcrumbs([
+{'label': t('nav.home'), 'href': url_for('main.index', lang_code=current_lang)},
+{'label': t('nav.portfolio')}
+], t('nav.breadcrumb_label')) }}
+{% endblock %}
+
+{% block content %}
+<section class="section">
+    <div class="container stack-lg">
+        {{ section_heading(
+        title=t('portfolio.heading'),
+        eyebrow=t('portfolio.eyebrow'),
+        lead=t('portfolio.lead'),
+        display=true
+        ) }}
+
+        <div class="filter-bar">
+            <div class="filter-pills" role="navigation" aria-label="{{ t('actions.filter') }}">
+                <a href="{{ url_for('portfolio.index', lang_code=current_lang, q=search_query or none) }}"
+                    class="filter-pill {% if not active_domain and not active_category %}filter-pill--active{% endif %}">
+                    {{ t('actions.all_categories') }}
+                </a>
+                <a href="{{ url_for('portfolio.index', lang_code=current_lang, domain='banner', q=search_query or none) }}"
+                    class="filter-pill {% if active_domain == 'banner' %}filter-pill--active{% endif %}">
+                    {{ t('orders.type_banner') }}
+                </a>
+                <a href="{{ url_for('portfolio.index', lang_code=current_lang, domain='bailgada_video', q=search_query or none) }}"
+                    class="filter-pill {% if active_domain == 'bailgada_video' %}filter-pill--active{% endif %}">
+                    {{ t('orders.type_bailgada_video') }}
+                </a>
+                {% for cat in categories %}
+                <a href="{{ url_for('portfolio.index', lang_code=current_lang, category=cat.slug, domain=active_domain, q=search_query or none) }}"
+                    class="filter-pill {% if active_category == cat.slug %}filter-pill--active{% endif %}">
+                    {{ cat.name }}
+                </a>
+                {% endfor %}
+            </div>
+
+            <form method="get" action="{{ url_for('portfolio.index', lang_code=current_lang) }}" class="search-row">
+                {% if active_category %}
+                <input type="hidden" name="category" value="{{ active_category }}">
+                {% endif %}
+                {% if active_domain %}
+                <input type="hidden" name="domain" value="{{ active_domain }}">
+                {% endif %}
+                <label for="portfolio-search" class="sr-only">{{ t('portfolio.search_placeholder') }}</label>
+                <input id="portfolio-search" type="search" name="q" value="{{ search_query }}"
+                    placeholder="{{ t('portfolio.search_placeholder') }}" class="form-control">
+                <button type="submit" class="btn btn--secondary">{{ t('actions.search') }}</button>
+                {% if active_category or active_domain or search_query %}
+                <a href="{{ url_for('portfolio.index', lang_code=current_lang) }}" class="btn btn--outline">
+                    {{ t('actions.clear_filters') }}
+                </a>
+                {% endif %}
+            </form>
+        </div>
+
+        {% if projects %}
+        <div class="portfolio-grid">
+            {% for project in projects %}
+            <article class="project-card">
+                {% if project.video_url or project.external_embed_url or project.is_video_post %}
+                {{ video_player(
+                    video_url=project.video_url,
+                    video_mime_type=project.video_mime_type,
+                    external_embed_url=project.external_embed_url,
+                    title=project.title,
+                    poster_url=project.video_poster_url or (project.cover_media.url if project.cover_media else none),
+                    thumb_url=project.video_thumb_url or (project.cover_media.thumb_url if project.cover_media else none),
+                    watch_label=t('videos.watch_video'),
+                    unavailable_title=t('videos.unavailable_title'),
+                    unavailable_body=t('videos.unavailable_body'),
+                    extra_player_class='project-card__img'
+                ) }}
+                {% elif project.cover_media %}
+                <div class="project-card__media">
+                    <button type="button" class="project-card__preview-trigger" data-lightbox-trigger
+                        data-full-src="{{ project.cover_media.url }}"
+                        data-alt="{{ project.cover_media.alt or project.title }}"
+                        aria-label="{{ t('actions.preview_image') }}: {{ project.title }}">
+                        <img class="project-card__img"
+                            src="{{ project.cover_media.thumb_url or project.cover_media.url }}"
+                            alt="{{ project.cover_media.alt or project.title }}" {% if project.cover_media.width
+                            %}width="{{ project.cover_media.width }}" {% endif %} {% if project.cover_media.height
+                            %}height="{{ project.cover_media.height }}" {% endif %} loading="lazy">
+                        <span class="project-card__zoom-hint">{{ t('actions.preview_image') }}</span>
+                    </button>
+                </div>
+                {% else %}
+                <div class="project-card__placeholder">{{ t('portfolio.no_image_label') }}</div>
+                {% endif %}
+                <div class="project-card__body">
+                    <div class="service-item__meta">
+                        <span class="tag-badge">{{ project.category_name }}</span>
+                        {% if project.dimensions_label %}
+                        <span class="tag-badge">{{ project.dimensions_label }}</span>
+                        {% endif %}
+                        {% if project.video_url or project.external_embed_url or project.is_video_post %}
+                        <span class="tag-badge tag-badge--gold">Video</span>
+                        {% endif %}
+                        {% if project.is_featured %}
+                        <span class="tag-badge tag-badge--gold">{{ t('portfolio.featured_badge') }}</span>
+                        {% endif %}
+                    </div>
+                    <h2 class="project-card__title">
+                        <a href="{{ url_for('portfolio.detail', lang_code=current_lang, slug=project.slug) }}">{{
+                            project.title }}</a>
+                    </h2>
+                    <p class="service-item__desc">{{ project.short_description | truncate(140) }}</p>
+                    <div class="service-item__footer">
+                        <a href="{{ url_for('portfolio.detail', lang_code=current_lang, slug=project.slug) }}"
+                            class="btn btn--outline btn--sm">
+                            {{ t('actions.view_details') }}
+                        </a>
+                        <button type="button" class="post-like-button" data-post-like
+                            data-state-url="{{ url_for('portfolio.like_state', project_id=project.id) }}"
+                            data-like-url="{{ url_for('portfolio.update_like', project_id=project.id) }}"
+                            data-csrf-token="{{ csrf_token() }}" aria-pressed="false"
+                            aria-label="{{ 'आवडले' if current_lang == 'mr' else 'Like this post' }}">
+                            <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor"
+                                stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                                <path
+                                    d="M20.8 4.6a5.5 5.5 0 0 0-7.8 0L12 5.7l-1.1-1.1a5.5 5.5 0 0 0-7.8 7.8l1.1 1.1L12 21l7.8-7.5 1.1-1.1a5.5 5.5 0 0 0-.1-7.8z">
+                                </path>
+                            </svg>
+                            <span data-like-count>{{ project.likes_count }}</span>
+                            <span data-like-label>{{ 'आवडले' if current_lang == 'mr' else 'Like' }}</span>
+                        </button>
+                    </div>
+                </div>
+            </article>
+            {% endfor %}
+        </div>
+
+        {{ pagination_bar(
+        pagination,
+        'portfolio.index',
+        current_lang,
+        active_category,
+        search_query,
+        t('actions.previous'),
+        t('actions.next'),
+        t('nav.pagination_label')
+        ) }}
+        {% else %}
+        {{ empty_state(
+        title=t('portfolio.empty_title'),
+        body=t('portfolio.empty_body'),
+        cta_label=t('actions.request_quote'),
+        cta_href=url_for('enquiries.quote', lang_code=current_lang)
+        ) }}
+        {% endif %}
+    </div>
+</section>
+{% if projects %}
+{{ lightbox_modal(t('portfolio.gallery_heading'), t('actions.close_lightbox'), t('actions.prev_image'),
+t('actions.next_image')) }}
+{% endif %}
+{% endblock %}

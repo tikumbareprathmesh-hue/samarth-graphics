@@ -1,0 +1,73 @@
+{% extends "admin/base_admin.html" %}
+
+{% block title %}SEO Management{% endblock %}
+{% block topbar_title %}Bilingual SEO &amp; Indexing{% endblock %}
+
+{% block content %}
+<nav class="adm-breadcrumbs" aria-label="Breadcrumb">
+    <a href="{{ url_for('admin.dashboard') }}">Dashboard</a>
+    <span aria-hidden="true">/</span>
+    <span aria-current="page">SEO Management</span>
+</nav>
+
+<div class="adm-page-head">
+    <div>
+        <h2>Per-Page Search, Open Graph &amp; Sitemap Controls</h2>
+        <p class="adm-page-subtitle">
+            Configure custom English and Marathi meta titles, descriptions, canonical URLs, and indexing rules. Empty fields fall back cleanly to built-in bilingual page titles.
+        </p>
+    </div>
+    <div class="adm-head-actions">
+        <a href="{{ url_for('seo.sitemap_xml') }}" target="_blank" rel="noopener noreferrer" class="adm-btn adm-btn-outline adm-btn-sm">Inspect sitemap.xml</a>
+        <a href="{{ url_for('seo.robots_txt') }}" target="_blank" rel="noopener noreferrer" class="adm-btn adm-btn-outline adm-btn-sm">Inspect robots.txt</a>
+    </div>
+</div>
+
+<section class="adm-panel">
+    <div class="adm-table-wrap">
+        <table class="adm-table">
+            <thead>
+                <tr>
+                    <th scope="col">Public Page</th>
+                    <th scope="col">English Title &amp; Robots</th>
+                    <th scope="col">Marathi Title &amp; Robots</th>
+                    <th scope="col">Actions</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for row in rows %}
+                <tr>
+                    <td>
+                        <div class="adm-title-stack">
+                            <strong>{{ row.label }}</strong>
+                            <span class="adm-mono">{{ row.page_key }}</span>
+                        </div>
+                    </td>
+                    <td>
+                        <div class="adm-title-stack">
+                            <span>{{ row.en.seo_title if row.en and row.en.seo_title else 'Built-in Fallback' }}</span>
+                            <span class="adm-badge {{ 'adm-badge-status-rejected' if (row.en and 'noindex' in row.en.robots_directive) else 'adm-badge-success' }}">
+                                {{ row.en.robots_directive if row.en else 'index, follow' }}
+                            </span>
+                        </div>
+                    </td>
+                    <td>
+                        <div class="adm-title-stack">
+                            <span class="adm-title-mr">{{ row.mr.seo_title if row.mr and row.mr.seo_title else 'Built-in Fallback (MR)' }}</span>
+                            <span class="adm-badge {{ 'adm-badge-status-rejected' if (row.mr and 'noindex' in row.mr.robots_directive) else 'adm-badge-success' }}">
+                                {{ row.mr.robots_directive if row.mr else 'index, follow' }}
+                            </span>
+                        </div>
+                    </td>
+                    <td>
+                        <a href="{{ url_for('admin.seo_edit', page_key=row.page_key) }}" class="adm-btn {{ 'adm-btn-dark' if can_manage else 'adm-btn-outline' }} adm-btn-sm">
+                            {{ 'Configure SEO' if can_manage else 'Inspect' }}
+                        </a>
+                    </td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</section>
+{% endblock %}

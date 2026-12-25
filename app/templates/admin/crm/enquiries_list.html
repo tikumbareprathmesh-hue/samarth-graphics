@@ -1,0 +1,191 @@
+{% extends "admin/base_admin.html" %}
+
+{% block title %}Enquiry CRM{% endblock %}
+{% block topbar_title %}Enquiry CRM{% endblock %}
+
+{% block content %}
+<nav class="adm-breadcrumbs" aria-label="Breadcrumb">
+    <a href="{{ url_for('admin.dashboard') }}">Dashboard</a>
+    <span aria-hidden="true">/</span>
+    <span aria-current="page">Enquiries</span>
+</nav>
+
+<div class="adm-page-head">
+    <div>
+        <h2>Customer Enquiries &amp; Quote Requests</h2>
+        <p class="adm-page-subtitle">
+            Track submitted contact messages and quotation specifications, manage workflow stages, and review attachments.
+        </p>
+    </div>
+    {% if can_customers %}
+    <div class="adm-head-actions">
+        <a href="{{ url_for('admin.customers_list') }}" class="adm-btn adm-btn-outline adm-btn-sm">Customer Directory</a>
+    </div>
+    {% endif %}
+</div>
+
+<form method="get" class="adm-toolbar" aria-label="Filter enquiries">
+    <div class="adm-toolbar-field">
+        <label for="enq-q">Search</label>
+        <input id="enq-q" name="q" type="search" class="adm-input" value="{{ search_query }}" placeholder="{{ 'Ref, subject, name, email, phone' if can_customers else 'Reference or subject' }}">
+    </div>
+    <div class="adm-toolbar-field">
+        <label for="enq-type">Type</label>
+        <select id="enq-type" name="type" class="adm-select">
+            <option value="all" {% if type_filter == 'all' %}selected{% endif %}>All Types</option>
+            <option value="contact" {% if type_filter == 'contact' %}selected{% endif %}>Contact Message</option>
+            <option value="quote" {% if type_filter == 'quote' %}selected{% endif %}>Quote Request</option>
+        </select>
+    </div>
+    <div class="adm-toolbar-field">
+        <label for="enq-status">Status</label>
+        <select id="enq-status" name="status" class="adm-select">
+            <option value="all" {% if status_filter == 'all' %}selected{% endif %}>All Statuses</option>
+            {% for st in statuses %}
+            <option value="{{ st }}" {% if status_filter == st %}selected{% endif %}>{{ st }}</option>
+            {% endfor %}
+        </select>
+    </div>
+    <div class="adm-toolbar-field">
+        <label for="enq-assigned">Assignment</label>
+        <select id="enq-assigned" name="assigned" class="adm-select">
+            <option value="all" {% if assigned_filter == 'all' %}selected{% endif %}>All Staff</option>
+            <option value="mine" {% if assigned_filter == 'mine' %}selected{% endif %}>Assigned to Me</option>
+            <option value="unassigned" {% if assigned_filter == 'unassigned' %}selected{% endif %}>Unassigned</option>
+            {% for staff in assignable_admins %}
+            <option value="{{ staff.id }}" {% if assigned_filter == (staff.id | string) %}selected{% endif %}>{{ staff.full_name }}</option>
+            {% endfor %}
+        </select>
+    </div>
+    <div class="adm-toolbar-field">
+        <label for="enq-from">Submitted From</label>
+        <input id="enq-from" name="date_from" type="date" class="adm-input" value="{{ date_from_str }}">
+    </div>
+    <div class="adm-toolbar-field">
+        <label for="enq-to">Submitted To</label>
+        <input id="enq-to" name="date_to" type="date" class="adm-input" value="{{ date_to_str }}">
+    </div>
+    <div class="adm-toolbar-field">
+        <label for="enq-sort">Sort By</label>
+        <select id="enq-sort" name="sort" class="adm-select">
+            <option value="newest" {% if sort_by == 'newest' %}selected{% endif %}>Newest First</option>
+            <option value="oldest" {% if sort_by == 'oldest' %}selected{% endif %}>Oldest First</option>
+            <option value="updated" {% if sort_by == 'updated' %}selected{% endif %}>Recently Updated</option>
+        </select>
+    </div>
+    <div class="adm-toolbar-actions">
+        <button type="submit" class="adm-btn adm-btn-dark adm-btn-sm">Filter</button>
+        {% if search_query or type_filter != 'all' or status_filter != 'all' or assigned_filter != 'all' or date_from_str or date_to_str or sort_by != 'newest' %}
+        <a href="{{ url_for('admin.enquiries_list') }}" class="adm-btn adm-btn-outline adm-btn-sm">Reset</a>
+        {% endif %}
+    </div>
+</form>
+
+<section class="adm-panel">
+    {% if rows %}
+    <div class="adm-table-wrap">
+        <table class="adm-table">
+            <thead>
+                <tr>
+                    <th scope="col">Reference</th>
+                    <th scope="col">Type</th>
+                    <th scope="col">Subject &amp; Service</th>
+                    <th scope="col">Customer</th>
+                    <th scope="col">Assigned</th>
+                    <th scope="col">Files / Notes</th>
+                    <th scope="col">Status</th>
+                    <th scope="col">Submitted / Activity</th>
+                    <th scope="col">Action</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for row in rows %}
+                {% set enq = row.enquiry %}
+                {% set status_slug = enq.status | lower | replace(' ', '-') %}
+                <tr>
+                    <td>
+                        <div class="adm-title-stack">
+                            <a href="{{ url_for('admin.enquiry_detail', enquiry_id=enq.id) }}" class="adm-title-primary adm-mono">
+                                {{ enq.reference_number }}
+                            </a>
+                            <span class="adm-badge adm-badge-muted">{{ enq.language_code | upper }}</span>
+                        </div>
+                    </td>
+                    <td>
+                        {% if enq.enquiry_type == 'quote' %}
+                        <span class="adm-badge adm-badge-gold">Quote Request</span>
+                        {% else %}
+                        <span class="adm-badge">Contact</span>
+                        {% endif %}
+                    </td>
+                    <td>
+                        <div class="adm-title-stack">
+                            <span class="adm-title-primary">{{ enq.subject }}</span>
+                            {% if row.service_title %}
+                            <span class="adm-title-mr">{{ row.service_title }}</span>
+                            {% endif %}
+                        </div>
+                    </td>
+                    <td>
+                        {% if can_customers %}
+                        <div class="adm-title-stack">
+                            <a href="{{ url_for('admin.customer_detail', customer_id=enq.customer_id) }}" class="adm-title-primary">
+                                {{ row.customer_name }}
+                            </a>
+                            <span class="adm-help adm-mono">{{ row.customer_phone }}</span>
+                            {% if row.customer_email %}
+                            <span class="adm-help">{{ row.customer_email }}</span>
+                            {% endif %}
+                        </div>
+                        {% else %}
+                        <span class="adm-badge adm-badge-muted">Restricted</span>
+                        {% endif %}
+                    </td>
+                    <td>
+                        {% if enq.assigned_admin %}
+                        <span>{{ enq.assigned_admin.full_name }}</span>
+                        {% else %}
+                        <span class="adm-help">Unassigned</span>
+                        {% endif %}
+                    </td>
+                    <td class="adm-mono">
+                        {{ row.file_count }} file(s) &bull; {{ row.note_count }} note(s)
+                    </td>
+                    <td>
+                        <span class="adm-badge adm-badge-status-{{ status_slug }}">{{ enq.status }}</span>
+                    </td>
+                    <td>
+                        <div class="adm-title-stack">
+                            <span class="adm-mono">{{ enq.created_at.strftime('%Y-%m-%d %H:%M') if enq.created_at else '-' }}</span>
+                            <span class="adm-help adm-mono">Updated {{ enq.updated_at.strftime('%Y-%m-%d %H:%M') if enq.updated_at else '-' }}</span>
+                        </div>
+                    </td>
+                    <td>
+                        <a href="{{ url_for('admin.enquiry_detail', enquiry_id=enq.id) }}" class="adm-btn adm-btn-dark adm-btn-sm">Inspect</a>
+                    </td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+
+    {% if pagination.pages > 1 %}
+    <div class="adm-pagination">
+        <span>Showing page {{ pagination.page }} of {{ pagination.pages }} ({{ pagination.total }} enquiries)</span>
+        <div class="adm-head-actions">
+            {% if pagination.has_prev %}
+            <a href="{{ url_for('admin.enquiries_list', q=search_query or none, type=type_filter, status=status_filter, assigned=assigned_filter, date_from=date_from_str or none, date_to=date_to_str or none, sort=sort_by, page=pagination.prev_page) }}" class="adm-btn adm-btn-outline adm-btn-sm">Previous</a>
+            {% endif %}
+            {% if pagination.has_next %}
+            <a href="{{ url_for('admin.enquiries_list', q=search_query or none, type=type_filter, status=status_filter, assigned=assigned_filter, date_from=date_from_str or none, date_to=date_to_str or none, sort=sort_by, page=pagination.next_page) }}" class="adm-btn adm-btn-outline adm-btn-sm">Next</a>
+            {% endif %}
+        </div>
+    </div>
+    {% endif %}
+    {% else %}
+    <div class="adm-empty-state">
+        No customer enquiries match the current filter criteria.
+    </div>
+    {% endif %}
+</section>
+{% endblock %}

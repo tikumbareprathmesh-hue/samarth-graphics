@@ -1,0 +1,81 @@
+{% extends "admin/base_admin.html" %}
+{% from "admin/_icons.html" import icon %}
+
+{% block title %}Admin Sign In{% endblock %}
+
+{% block shell %}
+<div class="adm-auth-screen">
+    <aside class="adm-auth-aside">
+        <div class="adm-auth-brand">
+            <img src="{{ url_for('static', filename='images/samarth.jpg') }}" alt="{{ site_brand_name }}" class="adm-brand-logo">
+            <span class="adm-brand-text">
+                <span class="adm-brand-name">{{ site_brand_name }}</span>
+                <span class="adm-brand-sub">Studio Operations</span>
+            </span>
+        </div>
+
+        <div class="adm-auth-aside-body">
+            <h1>Administration Workspace</h1>
+            <p>
+                Authorized personnel sign-in for studio operational metrics, service and portfolio
+                oversight, role-gated activity reviews, and account security controls.
+            </p>
+        </div>
+
+        <div class="adm-auth-aside-foot">
+            <span>Protected by role-based access control</span>
+            <a href="{{ url_for('main.index', lang_code='en') }}">Return to Public Website</a>
+        </div>
+    </aside>
+
+    <main class="adm-auth-panel-wrap" id="admin-main" tabindex="-1">
+        <section class="adm-auth-card" aria-labelledby="login-heading">
+            <h2 id="login-heading">Administrator Sign In</h2>
+            <p class="adm-auth-card-lead">Sign in with your assigned username or email address.</p>
+
+            {% with messages = get_flashed_messages(with_categories=true) %}
+                {% if messages %}
+                    <div class="adm-alerts" role="alert" aria-live="assertive">
+                        {% for category, message in messages %}
+                            <div class="adm-alert adm-alert-{{ category if category in ['success', 'warning', 'error', 'info'] else 'info' }}">
+                                {{ message }}
+                            </div>
+                        {% endfor %}
+                    </div>
+                {% endif %}
+            {% endwith %}
+
+            <form method="post" action="{{ url_for('admin.login') }}" novalidate>
+                {{ form.hidden_tag() }}
+
+                <div class="adm-field">
+                    <label class="adm-label" for="{{ form.identifier.id }}">{{ form.identifier.label.text }}</label>
+                    {{ form.identifier(class="adm-input", autocomplete="username", required=true, autofocus=true) }}
+                </div>
+
+                <div class="adm-field">
+                    <label class="adm-label" for="{{ form.password.id }}">{{ form.password.label.text }}</label>
+                    <div class="adm-password-wrap">
+                        {{ form.password(class="adm-input", autocomplete="current-password", required=true) }}
+                        <button
+                            type="button"
+                            class="adm-password-toggle"
+                            data-toggle-password="{{ form.password.id }}"
+                            data-visible="false"
+                            aria-pressed="false"
+                            aria-label="Show password"
+                        >
+                            {{ icon('eye') }}
+                            <span>View</span>
+                        </button>
+                    </div>
+                </div>
+
+                <button type="submit" class="adm-btn adm-btn-primary adm-auth-submit">
+                    Sign In to Admin Workspace
+                </button>
+            </form>
+        </section>
+    </main>
+</div>
+{% endblock %}

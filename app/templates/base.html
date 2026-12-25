@@ -1,0 +1,69 @@
+<!DOCTYPE html>
+<html lang="{{ current_lang }}" dir="ltr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    {% set page_default_title %}{% block title %}{{ site_brand_name }}{% endblock %}{% endset %}
+    {% set page_default_desc %}{% block meta_description %}{{ business_settings.short_description if business_settings and business_settings.short_description else t('brand.subtitle') }}{% endblock %}{% endset %}
+    {% set resolved_title = seo_meta.seo_title if seo_meta and seo_meta.seo_title else page_default_title | trim %}
+    {% set resolved_desc = seo_meta.meta_description if seo_meta and seo_meta.meta_description else page_default_desc | trim %}
+    <title>{{ resolved_title }}</title>
+    <meta name="description" content="{{ resolved_desc }}">
+    {% if seo_meta and seo_meta.robots_directive %}
+    <meta name="robots" content="{{ seo_meta.robots_directive }}">
+    {% endif %}
+    <link rel="icon" href="{{ business_settings.favicon_url if business_settings and business_settings.favicon_url else url_for('static', filename='images/samarth.jpg') }}">
+    {% if hreflang_urls %}
+    <link rel="canonical" href="{{ seo_meta.canonical_url if seo_meta and seo_meta.canonical_url else hreflang_urls.get(current_lang, hreflang_urls['en']) }}">
+    <link rel="alternate" hreflang="en" href="{{ hreflang_urls['en'] }}">
+    <link rel="alternate" hreflang="mr" href="{{ hreflang_urls['mr'] }}">
+    <link rel="alternate" hreflang="x-default" href="{{ hreflang_urls['en'] }}">
+    {% endif %}
+    <meta property="og:type" content="website">
+    <meta property="og:site_name" content="{{ site_brand_name }}">
+    <meta property="og:locale" content="{{ 'mr_IN' if current_lang == 'mr' else 'en_IN' }}">
+    <meta property="og:title" content="{{ seo_meta.og_title if seo_meta and seo_meta.og_title else resolved_title }}">
+    <meta property="og:description" content="{{ seo_meta.og_description if seo_meta and seo_meta.og_description else resolved_desc }}">
+    <meta property="og:url" content="{{ seo_meta.canonical_url if seo_meta and seo_meta.canonical_url else request.base_url }}">
+    {% block og_image_meta %}
+    {% if seo_meta and seo_meta.og_image_url %}
+    <meta property="og:image" content="{{ seo_meta.og_image_url }}">
+    <meta name="twitter:card" content="summary_large_image">
+    {% else %}
+    <meta name="twitter:card" content="summary">
+    {% endif %}
+    {% endblock %}
+    {% if seo_meta and seo_meta.json_ld_items %}
+        {% for ld_item in seo_meta.json_ld_items %}
+    <script type="application/ld+json">{{ ld_item | tojson }}</script>
+        {% endfor %}
+    {% endif %}
+    {% if request.endpoint == 'main.index' %}
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Anek+Devanagari:wght@400;500;600;700;800&family=Mukta:wght@400;500;600;700;800&display=swap">
+    {% endif %}
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/tokens.css') }}">
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/base.css') }}">
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/layout.css') }}">
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/components.css') }}">
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/pages.css') }}">
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/responsive.css') }}">
+    {% block head %}{% endblock %}
+</head>
+<body class="{% block body_class %}{% endblock %}">
+    <a href="#main-content" class="skip-link">{{ t('nav.skip_to_content') }}</a>
+
+    {% include "components/header.html" %}
+
+    <main id="main-content" class="site-main" tabindex="-1">
+        {% block breadcrumbs %}{% endblock %}
+        {% block content %}{% endblock %}
+    </main>
+
+    {% include "components/footer.html" %}
+
+    <script type="module" src="{{ url_for('static', filename='js/main.js') }}"></script>
+    {% block scripts %}{% endblock %}
+</body>
+</html>

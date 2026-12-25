@@ -1,0 +1,472 @@
+{% extends "base.html" %}
+{% from "components/macros.html" import lightbox_modal %}
+
+{% set cms_map = cms_sections or {} %}
+{% set intro_cms = cms_map.get('intro') %}
+{% set owner_cms = cms_map.get('owner') %}
+{% set commitment_cms = cms_map.get('commitment') %}
+
+{% set owner_src = business_settings.owner_photo_url if business_settings and business_settings.owner_photo_url else (owner_cms.media_url if owner_cms and owner_cms.media_url else owner_static_photo_url) %}
+
+{% set visual_projects = (portfolio_projects or []) | selectattr('cover_media') | list %}
+{% set primary_wa_url = business_settings.whatsapp_url if business_settings and business_settings.whatsapp_url else none %}
+{% set primary_phone = business_settings.contact_phone if business_settings and business_settings.contact_phone else none %}
+
+{% set collage_frames = namespace(items=[]) %}
+{% if intro_cms and intro_cms.media_url %}
+    {% set _ = collage_frames.items.append({'url': intro_cms.media_url, 'alt': intro_cms.media_alt or site_brand_name}) %}
+{% endif %}
+{% for proj in visual_projects[:2] %}
+    {% if collage_frames.items | length < 2 %}
+        {% set _ = collage_frames.items.append({'url': proj.cover_media.url, 'alt': proj.cover_media.alt or proj.title}) %}
+    {% endif %}
+{% endfor %}
+{% if collage_frames.items | length < 1 %}
+    {% set _ = collage_frames.items.append({'url': url_for('static', filename='images/bail-hero.jpg'), 'alt': t('home.hero_image_alt')}) %}
+{% endif %}
+{% if collage_frames.items | length < 2 %}
+    {% set _ = collage_frames.items.append({'url': url_for('static', filename='images/bailgada.jpg'), 'alt': t('home.services_video_title')}) %}
+{% endif %}
+
+{% set reserved_cms_keys = ('devotional', 'intro', 'owner', 'commitment') %}
+{% set extra_cms_ns = namespace(items=[]) %}
+{% for sec_key, sec_val in cms_map.items() %}
+    {% if sec_key not in reserved_cms_keys %}
+        {% set _ = extra_cms_ns.items.append(sec_val) %}
+    {% endif %}
+{% endfor %}
+
+{% block title %}{{ t('about.page_title') }}{% endblock %}
+{% block meta_description %}{{ t('about.meta_description') }}{% endblock %}
+
+{% block head %}
+<link rel="stylesheet" href="{{ url_for('static', filename='css/about.css') }}">
+{% endblock %}
+
+{% block content %}
+<div class="about-page">
+    {# SECTION 01 — DEVOTIONAL OPENING / GODS BACKGROUND #}
+    <section class="about-devotion-hero about-devotion-hero--has-image"
+             aria-label="{{ t('about.devotional_label') }}">
+        <div class="about-devotion-hero__sanctuary" aria-hidden="true">
+            <span class="about-devotion-hero__aura about-devotion-hero__aura--left"></span>
+            <span class="about-devotion-hero__aura about-devotion-hero__aura--center"></span>
+            <span class="about-devotion-hero__aura about-devotion-hero__aura--right"></span>
+            <span class="about-devotion-hero__crest"></span>
+        </div>
+        <div class="container about-devotion-hero__portraits">
+            <figure class="about-devotion-hero__portrait about-devotion-hero__portrait--left">
+                <div class="about-devotion-hero__frame">
+                    <img class="about-devotion-hero__img"
+                         src="{{ url_for('static', filename='images/khandoba.jpg') }}"
+                         alt=""
+                         width="811"
+                         height="1085"
+                         fetchpriority="high"
+                         decoding="async">
+                </div>
+                <figcaption class="about-devotion-hero__deity about-devotion-hero__deity--left" lang="{{ current_lang }}">{{ t('about.devotion_left') }}</figcaption>
+                <span class="about-devotion-hero__ornament" aria-hidden="true"></span>
+            </figure>
+            <figure class="about-devotion-hero__portrait about-devotion-hero__portrait--center">
+                <div class="about-devotion-hero__frame">
+                    <img class="about-devotion-hero__img"
+                         src="{{ url_for('static', filename='images/swami_samarth.png') }}"
+                         alt=""
+                         width="1152"
+                         height="2048"
+                         decoding="async">
+                </div>
+                <figcaption class="about-devotion-hero__deity about-devotion-hero__deity--center" lang="{{ current_lang }}">{{ t('about.devotion_center') }}</figcaption>
+                <span class="about-devotion-hero__ornament" aria-hidden="true"></span>
+            </figure>
+            <figure class="about-devotion-hero__portrait about-devotion-hero__portrait--right">
+                <div class="about-devotion-hero__frame">
+                    <img class="about-devotion-hero__img"
+                         src="{{ url_for('static', filename='images/tuljabhavani.jpg') }}"
+                         alt=""
+                         width="960"
+                         height="1280"
+                         decoding="async">
+                </div>
+                <figcaption class="about-devotion-hero__deity about-devotion-hero__deity--right" lang="{{ current_lang }}">{{ t('about.devotion_right') }}</figcaption>
+                <span class="about-devotion-hero__ornament" aria-hidden="true"></span>
+            </figure>
+        </div>
+    </section>
+
+    {# SECTION 02 — ABOUT INTRODUCTION #}
+    <section class="about-intro-section" aria-labelledby="about-title">
+        <div class="container">
+            <div class="about-intro__grid">
+                <div class="about-intro__copy" data-reveal>
+                    <span class="eyebrow about-eyebrow">
+                        {{ intro_cms.eyebrow if intro_cms and intro_cms.eyebrow else t('about.eyebrow') }}
+                    </span>
+                    <h1 id="about-title" class="about-intro__heading" lang="{{ current_lang }}">
+                        {{ intro_cms.title if intro_cms and intro_cms.title else t('about.main_heading') }}
+                    </h1>
+                    <p class="about-intro__brand" lang="en">SAMARTH GRAPHICS</p>
+                    <p class="about-intro__tagline" lang="{{ current_lang }}">{{ t('about.tagline') }}</p>
+
+                    {% if intro_cms and intro_cms.paragraphs %}
+                        {% for para in intro_cms.paragraphs %}
+                        <p class="about-intro__description">{{ para }}</p>
+                        {% endfor %}
+                    {% else %}
+                    <p class="about-intro__description">{{ t('about.intro_description') }}</p>
+                    {% endif %}
+
+                    <div class="about-intro__meta">
+                        <span class="about-founded-pill">
+                            <span>{{ t('about.founded_label') }}</span>
+                            <span aria-hidden="true">&rarr;</span>
+                        </span>
+                    </div>
+                </div>
+
+                <div class="about-intro__visual" data-reveal>
+                    <div class="about-intro-collage">
+                        <div class="about-intro-collage__brush" aria-hidden="true"></div>
+                        <div class="about-intro-collage__cards">
+                            {% for frame in collage_frames.items[:2] %}
+                            <figure class="about-intro-collage__card about-intro-collage__card--{{ loop.index }}">
+                                <img src="{{ frame.url }}" alt="{{ frame.alt }}" loading="eager" decoding="async">
+                            </figure>
+                            {% endfor %}
+                        </div>
+
+                        <div class="about-intro-collage__plaque">
+                            <img class="about-intro-collage__wordmark"
+                                 src="{{ url_for('static', filename='images/namesmrthw.png', v=2) }}"
+                                 alt="{{ site_brand_name }}"
+                                 width="955"
+                                 height="293"
+                                 decoding="async">
+                            <span class="about-intro-collage__disciplines" lang="en">{{ t('about.brand_disciplines') }}</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+    {# SECTION 03 — OWNER PROFILE #}
+    <section class="about-owner-section" aria-labelledby="about-owner-title">
+        <div class="container">
+            <div class="about-owner__grid">
+                <div class="about-owner__copy" data-reveal>
+                    <span class="eyebrow about-eyebrow">
+                        {{ owner_cms.eyebrow if owner_cms and owner_cms.eyebrow else t('about.owner_eyebrow') }}
+                    </span>
+                    <h2 id="about-owner-title" class="about-section-title" lang="{{ current_lang }}">
+                        {{ owner_cms.title if owner_cms and owner_cms.title else t('about.owner_heading') }}
+                    </h2>
+
+                    {% if owner_cms and owner_cms.paragraphs %}
+                        {% for para in owner_cms.paragraphs %}
+                        <p class="about-owner__body">{{ para }}</p>
+                        {% endfor %}
+                    {% else %}
+                    <p class="about-owner__body">{{ t('about.owner_body') }}</p>
+                    {% endif %}
+
+                    <div class="about-owner__identity">
+                        {% if business_settings and business_settings.owner_name %}
+                        <p class="about-owner__name">{{ business_settings.owner_name }}</p>
+                        {% endif %}
+                        <p class="about-owner__role">{{ t('about.owner_role') }}</p>
+                        <span class="about-owner__rule" aria-hidden="true"></span>
+                    </div>
+                </div>
+
+                <div class="about-owner__visual" data-reveal>
+                    <div class="about-owner__stage">
+                        <div class="about-owner__brush" aria-hidden="true"></div>
+                        <figure class="about-owner__frame" data-owner-placeholder="static/images/owner-photo.jpg">
+                            {% if owner_src %}
+                            <img class="about-owner__photo"
+                                 src="{{ owner_src }}"
+                                 alt="{{ business_settings.owner_name or t('about.owner_photo_alt') }}"
+                                 width="960"
+                                 height="640"
+                                 loading="lazy"
+                                 decoding="async">
+                            {% else %}
+                            <div class="about-owner__placeholder" role="img" aria-label="{{ t('about.owner_photo_placeholder') }}">
+                                <div class="about-owner__placeholder-inner">
+                                    <img class="about-owner__placeholder-logo"
+                                         src="{{ url_for('static', filename='images/namesmrthw.png', v=2) }}"
+                                         alt=""
+                                         aria-hidden="true"
+                                         width="955"
+                                         height="293"
+                                         loading="lazy">
+                                    <span class="about-owner__placeholder-tag">{{ t('about.owner_photo_placeholder') }}</span>
+                                    <span class="about-owner__placeholder-sub">{{ t('about.owner_photo_hint') }}</span>
+                                </div>
+                            </div>
+                            {% endif %}
+                        </figure>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    {# SECTION 04 — OUR SPECIALTIES #}
+    <section class="about-specialties-section" aria-labelledby="about-specialties-title">
+        <div class="container">
+            <div class="about-specialties__header" data-reveal>
+                <span class="eyebrow about-eyebrow">{{ t('about.speciality_eyebrow') }}</span>
+                <h2 id="about-specialties-title" class="about-section-title" lang="{{ current_lang }}">
+                    {{ t('about.speciality_title') }}
+                </h2>
+            </div>
+
+            <div class="about-specialties__grid">
+                <article class="about-specialty" data-reveal>
+                    <div class="about-specialty__top">
+                        <span class="about-specialty__num">{{ t('about.specialty_1_num') }}</span>
+                        <span class="about-specialty__icon" aria-hidden="true">
+                            <svg width="38" height="38" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+                                <circle cx="13.5" cy="6.5" r="1.1" fill="currentColor" stroke="none"/>
+                                <circle cx="17.5" cy="10.5" r="1.1" fill="currentColor" stroke="none"/>
+                                <circle cx="8.5" cy="7.5" r="1.1" fill="currentColor" stroke="none"/>
+                                <circle cx="6.5" cy="12.5" r="1.1" fill="currentColor" stroke="none"/>
+                                <path d="M12 2C6.5 2 2 6.5 2 12s4.5 10 10 10c.926 0 1.648-.746 1.648-1.688 0-.437-.18-.835-.437-1.125-.29-.289-.438-.652-.438-1.125a1.64 1.64 0 0 1 1.668-1.668h1.996c3.051 0 5.555-2.503 5.555-5.554C21.965 6.012 17.461 2 12 2Z"/>
+                            </svg>
+                        </span>
+                    </div>
+                    <h3 class="about-specialty__title">{{ t('about.specialty_1_title') }}</h3>
+                    <p class="about-specialty__body">{{ t('about.specialty_1_body') }}</p>
+                </article>
+
+                <article class="about-specialty" data-reveal>
+                    <div class="about-specialty__top">
+                        <span class="about-specialty__num">{{ t('about.specialty_2_num') }}</span>
+                        <span class="about-specialty__icon" aria-hidden="true">
+                            <svg width="38" height="38" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+                                <path d="M6 3h12l4 6-10 13L2 9Z"/>
+                                <path d="M11 3 8 9l4 13 4-13-3-6"/>
+                                <path d="M2 9h20"/>
+                            </svg>
+                        </span>
+                    </div>
+                    <h3 class="about-specialty__title">{{ t('about.specialty_2_title') }}</h3>
+                    <p class="about-specialty__body">{{ t('about.specialty_2_body') }}</p>
+                </article>
+
+                <article class="about-specialty" data-reveal>
+                    <div class="about-specialty__top">
+                        <span class="about-specialty__num">{{ t('about.specialty_3_num') }}</span>
+                        <span class="about-specialty__icon" aria-hidden="true">
+                            <svg width="38" height="38" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+                                <path d="m11 17 2 2a1 1 0 1 0 3-3"/>
+                                <path d="m14 14 2.5 2.5a1 1 0 1 0 3-3l-3.88-3.88a3 3 0 0 0-4.24 0l-.88.88a1 1 0 1 1-3-3l2.81-2.81a5.79 5.79 0 0 1 7.06-.87l.47.28a2 2 0 0 0 1.42.25L21 4"/>
+                                <path d="m21 3 1 11h-2"/>
+                                <path d="M3 3 2 14l6.5 6.5a1 1 0 1 0 3-3"/>
+                                <path d="M3 4h8"/>
+                            </svg>
+                        </span>
+                    </div>
+                    <h3 class="about-specialty__title">{{ t('about.specialty_3_title') }}</h3>
+                    <p class="about-specialty__body">{{ t('about.specialty_3_body') }}</p>
+                </article>
+            </div>
+        </div>
+    </section>
+
+    {# SECTION 05 — OUR COMMITMENT #}
+    <section class="about-commitment-section" aria-labelledby="about-commitment-title">
+        <div class="container">
+            <div class="about-commitment__grid">
+                <div class="about-commitment__copy" data-reveal>
+                    <span class="eyebrow about-eyebrow">
+                        {{ commitment_cms.eyebrow if commitment_cms and commitment_cms.eyebrow else t('about.commitment_eyebrow') }}
+                    </span>
+                    <h2 id="about-commitment-title" class="about-section-title" lang="{{ current_lang }}">
+                        {{ commitment_cms.title if commitment_cms and commitment_cms.title else t('about.commitment_title') }}
+                    </h2>
+
+                    {% if commitment_cms and commitment_cms.paragraphs %}
+                        {% for para in commitment_cms.paragraphs %}
+                        <p class="about-commitment__body">{{ para }}</p>
+                        {% endfor %}
+                    {% else %}
+                    <p class="about-commitment__body">{{ t('about.commitment_body') }}</p>
+                    {% endif %}
+                    <span class="about-commitment__accent" aria-hidden="true"></span>
+                </div>
+
+                <div class="about-commitment__motif" aria-hidden="true" data-reveal>
+                    <div class="about-commitment__callout">
+                        <p class="about-commitment__quote" lang="{{ current_lang }}">{{ t('about.tagline') }}</p>
+                        <svg class="about-commitment__nib" viewBox="0 0 140 120" fill="none">
+                            <path d="M12 104 C42 94 70 84 96 74" stroke="currentColor" stroke-width="2" stroke-linecap="round" opacity="0.45"/>
+                            <path d="M134 10 L96 48 L88 76 L116 68 L138 46" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round" fill="rgba(221, 163, 66, 0.16)"/>
+                            <path d="M88 76 L108 56" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/>
+                            <circle cx="110" cy="54" r="3" fill="currentColor"/>
+                        </svg>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    {% if extra_cms_ns.items %}
+    <section class="about-cms-section" aria-label="{{ t('about.additional_information') }}">
+        <div class="container">
+            <div class="about-cms-grid">
+                {% for section in extra_cms_ns.items %}
+                <article class="about-cms-block" data-reveal>
+                    {% if section.eyebrow %}<span class="eyebrow about-eyebrow">{{ section.eyebrow }}</span>{% endif %}
+                    {% if section.title %}<h2 class="about-cms-block__title">{{ section.title }}</h2>{% endif %}
+                    {% for para in section.paragraphs %}<p class="about-cms-block__body">{{ para }}</p>{% endfor %}
+                    {% if section.media_url %}
+                    <figure class="about-cms-block__media">
+                        <img src="{{ section.media_url }}" alt="{{ section.media_alt or '' }}" loading="lazy" decoding="async">
+                        {% if section.media_caption %}<figcaption>{{ section.media_caption }}</figcaption>{% endif %}
+                    </figure>
+                    {% endif %}
+                </article>
+                {% endfor %}
+            </div>
+        </div>
+    </section>
+    {% endif %}
+
+    {# SECTION 06 — SELECTED WORK / PORTFOLIO PREVIEW #}
+    <section class="about-portfolio-section" aria-labelledby="about-portfolio-title">
+        <div class="container">
+            <div class="about-portfolio__grid">
+                <div class="about-portfolio__copy" data-reveal>
+                    <span class="eyebrow about-eyebrow">{{ t('about.work_eyebrow') }}</span>
+                    <h2 id="about-portfolio-title" class="about-section-title" lang="{{ current_lang }}">
+                        {{ t('about.work_heading') }}
+                    </h2>
+                    <p class="about-portfolio__body">{{ t('about.work_body') }}</p>
+                    <div class="about-portfolio__actions">
+                        <a href="{{ url_for('portfolio.index', lang_code=current_lang) }}" class="about-pill-cta">
+                            <span>{{ t('about.work_cta') }}</span>
+                            <span aria-hidden="true">&rarr;</span>
+                        </a>
+                    </div>
+                </div>
+
+                <div class="about-portfolio__stage" data-reveal>
+                    {% if visual_projects %}
+                    {% set shown_projects = visual_projects[:4] %}
+                    <div class="about-work-gallery about-work-gallery--n{{ shown_projects | length }}" data-portfolio-grid>
+                        {% for project in shown_projects %}
+                        <article class="about-work-tile about-work-tile--{{ loop.index }}" data-portfolio-card>
+                            <button type="button"
+                                    class="about-work-tile__trigger"
+                                    data-lightbox-trigger
+                                    data-full-src="{{ project.cover_media.url }}"
+                                    data-alt="{{ project.cover_media.alt or project.title }}"
+                                    aria-label="{{ t('actions.preview_image') }}: {{ project.title }}">
+                                <img class="about-work-tile__img"
+                                     src="{{ project.cover_media.thumb_url or project.cover_media.url }}"
+                                     alt="{{ project.cover_media.alt or project.title }}"
+                                     {% if project.cover_media.width %}width="{{ project.cover_media.width }}"{% endif %}
+                                     {% if project.cover_media.height %}height="{{ project.cover_media.height }}"{% endif %}
+                                     loading="lazy"
+                                     decoding="async">
+                                <span class="about-work-tile__caption">
+                                    <span class="about-work-tile__title">{{ project.title }}</span>
+                                    {% if project.category_name %}
+                                    <span class="about-work-tile__cat">{{ project.category_name }}</span>
+                                    {% endif %}
+                                </span>
+                            </button>
+                        </article>
+                        {% endfor %}
+                    </div>
+                    {% else %}
+                    <div class="editorial-strip-empty">
+                        <div class="editorial-strip-empty__copy">
+                            <h3 class="editorial-strip-empty__title">{{ t('home.portfolio_empty_title') }}</h3>
+                            <p class="editorial-strip-empty__body">{{ t('home.portfolio_empty_body') }}</p>
+                        </div>
+                        <div class="cluster">
+                            {% if primary_wa_url %}
+                            <a href="{{ primary_wa_url }}" target="_blank" rel="noopener noreferrer" class="btn btn--primary btn--sm">
+                                {{ t('actions.whatsapp_hero') }}
+                            </a>
+                            {% endif %}
+                            <a href="{{ url_for('portfolio.index', lang_code=current_lang) }}" class="editorial-link">
+                                <span>{{ t('actions.view_all_projects') }}</span>
+                                <span aria-hidden="true">&rarr;</span>
+                            </a>
+                        </div>
+                    </div>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+    </section>
+
+    {# SECTION 07 — CONTACT CTA #}
+    <section class="about-cta-section" aria-labelledby="about-contact-title">
+        <div class="about-cta__backdrop" aria-hidden="true">
+            <svg class="about-cta__fort-svg" viewBox="0 0 420 220" fill="none" preserveAspectRatio="xMinYMax slice">
+                <defs>
+                    <radialGradient id="aboutFortGlow" cx="38%" cy="62%" r="60%">
+                        <stop offset="0%" stop-color="#E8B75D" stop-opacity="0.58"/>
+                        <stop offset="55%" stop-color="#DDA342" stop-opacity="0.22"/>
+                        <stop offset="100%" stop-color="#171717" stop-opacity="0"/>
+                    </radialGradient>
+                </defs>
+                <rect width="420" height="220" fill="url(#aboutFortGlow)"/>
+                <path d="M0 220 L0 165 L28 148 L56 150 L74 128 L94 128 L94 114 L106 114 L106 122 L120 122 L120 112 L134 112 L134 126 L162 126 L162 104 L176 104 L176 114 L190 114 L190 100 L208 100 L208 124 L238 130 L268 148 L314 176 L378 205 L420 220 Z" fill="#0E0D0B" opacity="0.88"/>
+                <path d="M0 220 L38 182 L92 162 L152 150 L214 156 L278 180 L365 220 Z" fill="#171717" opacity="0.85"/>
+                <line x1="198" y1="100" x2="198" y2="66" stroke="#DDA342" stroke-width="2"/>
+                <path d="M198 67 L224 72 L212 79 L222 85 L198 84 Z" fill="#D97324"/>
+            </svg>
+        </div>
+
+        <div class="container about-cta__container">
+            <div class="about-cta__row">
+                <div class="about-cta__copy">
+                    <span class="eyebrow about-cta__eyebrow">{{ t('about.contact_eyebrow') }}</span>
+                    <h2 id="about-contact-title" class="about-cta__title" lang="{{ current_lang }}">
+                        {{ t('about.cta_title') }}
+                    </h2>
+                    <p class="about-cta__body">{{ t('about.cta_body') }}</p>
+                </div>
+
+                <div class="about-cta__actions">
+                    {% if primary_wa_url %}
+                    <a href="{{ primary_wa_url }}"
+                       target="_blank"
+                       rel="noopener noreferrer"
+                       class="btn btn--primary about-cta__btn-wa">
+                        <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M20.5 3.5A11.8 11.8 0 0 0 12.1 0C5.6 0 .3 5.3.3 11.8c0 2.1.6 4.1 1.6 5.9L.2 24l6.5-1.7a11.8 11.8 0 0 0 5.4 1.3h.1c6.5 0 11.8-5.3 11.8-11.8 0-3.1-1.2-6.1-3.5-8.3ZM12.1 21.6c-1.7 0-3.4-.5-4.9-1.4l-.4-.2-3.8 1 1-3.7-.3-.4a9.7 9.7 0 1 1 8.4 4.7Zm5.3-7.3c-.3-.2-1.7-.8-2-.9-.3-.1-.5-.2-.7.2-.2.3-.7.9-.9 1.1-.2.2-.3.2-.7.1-.3-.2-1.2-.5-2.3-1.5-.9-.8-1.5-1.7-1.7-2-.2-.3 0-.5.1-.6l.5-.6.3-.5c.1-.2 0-.4 0-.5l-.9-2.1c-.2-.5-.5-.4-.7-.4H8c-.2 0-.5.1-.8.4-.3.3-1 1-1 2.4s1 2.7 1.1 2.9c.2.2 2 3.1 4.9 4.3.7.3 1.3.5 1.7.6.7.2 1.4.2 1.9.1.6-.1 1.7-.7 1.9-1.3.2-.6.2-1.2.2-1.3-.1-.1-.3-.2-.6-.4Z"/></svg>
+                        <span>{{ t('about.whatsapp_button') }}</span>
+                    </a>
+                    {% else %}
+                    <a href="{{ url_for('main.contact', lang_code=current_lang) }}" class="btn btn--primary about-cta__btn-wa">
+                        <span>{{ t('about.contact_button') }}</span>
+                    </a>
+                    {% endif %}
+
+                    {% if primary_phone %}
+                    <a href="tel:{{ primary_phone | replace(' ', '') }}" class="btn btn--dark-outline about-cta__btn-call">
+                        <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72 12.84 12.84 0 0 0 .7 2.81 2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45 12.84 12.84 0 0 0 2.81.7A2 2 0 0 1 22 16.92z"/></svg>
+                        <span>{{ t('about.call_button') }}</span>
+                    </a>
+                    {% elif primary_wa_url %}
+                    <a href="{{ url_for('main.contact', lang_code=current_lang) }}" class="btn btn--dark-outline about-cta__btn-call">
+                        <span>{{ t('about.contact_button') }}</span>
+                    </a>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+    </section>
+</div>
+
+{% if visual_projects %}
+{{ lightbox_modal(t('portfolio.gallery_heading'), t('actions.close_lightbox'), t('actions.prev_image'), t('actions.next_image')) }}
+{% endif %}
+{% endblock %}

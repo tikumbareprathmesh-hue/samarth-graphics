@@ -1,0 +1,466 @@
+/* Samarth Graphics — Mobile-First Responsive Breakpoints (360px -> 1920px) */
+
+/* Small Mobile Refinements (360px - 430px) */
+@media (max-width: 24.5rem) {
+    .brand-text__sub {
+        display: none;
+    }
+
+    .lang-switch__item {
+        padding-inline: 0.45rem;
+    }
+
+    .site-header .brand-logo-img {
+        height: 2.7rem;
+        max-width: 8.5rem;
+    }
+
+    .service-banner__body {
+        max-width: 100%;
+    }
+}
+
+/* Tablet Portrait (768px / 48rem) */
+@media (min-width: 48rem) {
+    .site-header__brand {
+        flex-shrink: 0;
+        gap: 1.25rem;
+    }
+
+    .site-header .brand-logo-img {
+        height: 3.25rem;
+        max-width: 10rem;
+    }
+
+    .site-header__divider {
+        display: block;
+        height: 2.25rem;
+    }
+
+    .section {
+        padding-block: var(--space-16);
+    }
+
+    .home-hero__top-wave {
+        height: clamp(2.25rem, 4vw, 3rem);
+    }
+
+    .home-hero__media {
+        height: 23rem;
+    }
+
+    .service-banners,
+    .grid-2,
+    .service-grid,
+    .portfolio-grid,
+    .video-grid,
+    .gallery-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: var(--space-6);
+    }
+
+    .portfolio-editorial-strip {
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+    }
+
+    .video-mosaic {
+        grid-template-columns: minmax(0, 1.45fr) minmax(0, 1fr);
+    }
+
+    .video-mosaic--single {
+        grid-template-columns: minmax(0, 1fr);
+    }
+
+    .video-mosaic__stack {
+        grid-template-columns: minmax(0, 1fr);
+        grid-template-rows: repeat(2, minmax(0, 1fr));
+    }
+
+    .video-tile--lead .video-tile__frame {
+        aspect-ratio: auto;
+        min-height: 17.5rem;
+    }
+
+    .home-why__items {
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+        gap: 0;
+    }
+
+    .why-feature {
+        padding-top: 0;
+        border-top: 0;
+        padding-inline: var(--space-5);
+        border-left: 1px solid rgba(255, 255, 255, 0.14);
+    }
+
+    .why-feature:first-child {
+        padding-left: 0;
+        border-left: 0;
+    }
+
+    .why-feature:last-child {
+        padding-right: 0;
+    }
+
+    .about-collage__card {
+        width: 7.25rem;
+        height: 9.5rem;
+    }
+
+    .about-collage__brand-panel {
+        width: 19rem;
+        padding: 2.2rem 1.75rem;
+    }
+
+    .form-grid--2col {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+
+    .cta-band {
+        padding: var(--space-12) var(--space-10);
+    }
+}
+
+/* Laptop / Desktop (1024px / 64rem) */
+@media (min-width: 64rem) {
+    .site-header__inner {
+        gap: 1.25rem;
+    }
+
+    .site-header__brand {
+        gap: 1.25rem;
+    }
+
+    .site-header .brand-logo-img {
+        height: 3.35rem;
+        max-width: 10.75rem;
+    }
+
+    .site-header__divider {
+        height: 2.25rem;
+    }
+
+    .site-footer .brand-logo-img {
+        width: 11rem;
+        height: auto;
+        max-width: 100%;
+    }
+
+    .site-header__nav {
+        display: flex;
+        align-items: center;
+    }
+
+    .site-header .header-wa-cta {
+        display: inline-flex;
+        border-radius: var(--radius-sm);
+        font-weight: 600;
+    }
+
+    .menu-toggle {
+        display: none;
+    }
+
+    .mobile-drawer {
+        display: none !important;
+    }
+
+    .grid-3,
+    .service-grid,
+    .portfolio-grid,
+    .video-grid,
+    .pillar-grid,
+    .gallery-grid {
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+        gap: var(--space-8);
+    }
+
+    .grid-editorial {
+        grid-template-columns: minmax(0, 7fr) minmax(0, 5fr);
+        gap: var(--space-12);
+    }
+
+    /* 1. Asymmetric Full-Width Editorial Hero */
+    .home-hero {
+        display: flex;
+        flex-direction: row;
+        align-items: center;
+        min-height: clamp(29rem, 42vw, 37.5rem);
+        padding-block: 3.5rem 5rem;
+    }
+
+    .home-hero__container {
+        order: 0;
+        padding-bottom: 0;
+    }
+
+    .home-hero__copy {
+        max-width: 36rem;
+    }
+
+    html:lang(en) .home-hero__copy {
+        max-width: 38rem;
+    }
+
+    .home-hero__media {
+        order: 0;
+        position: absolute;
+        top: 0;
+        right: 0;
+        bottom: 0;
+        width: min(63%, 64rem);
+        height: auto;
+        z-index: 1;
+    }
+
+    .home-hero__media::before {
+        background:
+            linear-gradient(180deg, rgba(248, 240, 228, 0) 76%, var(--color-bg-secondary) 100%);
+    }
+
+    .home-hero__photo {
+        object-position: 86% 24%;
+        -webkit-mask-image: linear-gradient(90deg, transparent 0px, rgba(0, 0, 0, 0.03) 35px, rgba(0, 0, 0, 0.22) 80px, rgba(0, 0, 0, 0.5) 130px, rgba(0, 0, 0, 0.8) 180px, #000 220px);
+        mask-image: linear-gradient(90deg, transparent 0px, rgba(0, 0, 0, 0.03) 35px, rgba(0, 0, 0, 0.22) 80px, rgba(0, 0, 0, 0.5) 130px, rgba(0, 0, 0, 0.8) 180px, #000 220px);
+        -webkit-mask-repeat: no-repeat;
+        mask-repeat: no-repeat;
+        -webkit-mask-size: 100% 100%;
+        mask-size: 100% 100%;
+    }
+
+    .home-hero__top-wave {
+        display: block;
+        position: absolute;
+        top: 0;
+        left: 0;
+        right: 0;
+        width: 100%;
+        height: 5.75rem;
+        z-index: 2;
+        color: var(--color-bg-warm);
+        filter: drop-shadow(0 0.5rem 0.75rem rgba(23, 23, 23, 0.12));
+        pointer-events: none;
+    }
+
+    .home-hero__wave {
+        position: absolute;
+        left: 0;
+        right: 0;
+        bottom: 0;
+        order: 0;
+        margin-top: 0;
+        height: 5.75rem;
+        filter: drop-shadow(0 -0.5rem 0.75rem rgba(23, 23, 23, 0.12));
+    }
+
+    /* 2. About Layered Composition */
+    .home-about__grid {
+        grid-template-columns: minmax(0, 0.88fr) minmax(0, 1.12fr);
+        gap: var(--space-10);
+    }
+
+    .home-about__visual {
+        justify-content: flex-end;
+        overflow: visible;
+    }
+
+    .about-collage {
+        width: min(100%, 38rem);
+        max-width: 38rem;
+        min-height: 20.5rem;
+        justify-content: flex-end;
+    }
+
+    .about-collage__card {
+        width: 8rem;
+        height: 10.75rem;
+    }
+
+    .about-collage__cards {
+        margin-right: -4.25rem;
+    }
+
+    .about-collage__brand-panel {
+        width: 21rem;
+        padding: 2.5rem 2rem;
+    }
+
+    /* 3. Services Two Large Photographic Banners */
+    .service-banner {
+        min-height: 17.5rem;
+        padding: 2rem 1.75rem;
+    }
+
+    .service-banner__body {
+        max-width: 66%;
+    }
+
+    /* 4. Portfolio Editorial Slanted Asymmetric Strip */
+    .portfolio-editorial-strip {
+        display: flex;
+        align-items: flex-end;
+        justify-content: center;
+        gap: 1rem;
+        padding-inline: 0.6rem;
+    }
+
+    .portfolio-carousel.is-carousel .portfolio-editorial-strip {
+        gap: 1rem;
+        padding-inline: 0;
+        justify-content: flex-start;
+    }
+
+    .portfolio-editorial-strip--n1 .portfolio-strip-item,
+    .portfolio-editorial-strip--n2 .portfolio-strip-item {
+        max-width: 24rem;
+    }
+
+    .portfolio-strip-item {
+        flex: 1 1 0%;
+    }
+
+    .portfolio-carousel.is-carousel .portfolio-strip-item {
+        flex: 0 0 auto;
+    }
+
+    .portfolio-strip-item--1 {
+        flex: 1.05 1 0%;
+    }
+
+    .portfolio-strip-item--2 {
+        flex: 0.92 1 0%;
+    }
+
+    .portfolio-strip-item--3 {
+        flex: 1.62 1 0%;
+    }
+
+    .portfolio-strip-item--4 {
+        flex: 0.92 1 0%;
+    }
+
+    .portfolio-strip-item--5 {
+        flex: 1.05 1 0%;
+    }
+
+    .portfolio-strip-item__trigger {
+        transform: skewX(-6deg);
+        height: 13.25rem;
+    }
+
+    .portfolio-strip-item--2 .portfolio-strip-item__trigger,
+    .portfolio-strip-item--4 .portfolio-strip-item__trigger {
+        height: 15.75rem;
+    }
+
+    .portfolio-strip-item--3 .portfolio-strip-item__trigger {
+        height: 14.5rem;
+    }
+
+    .portfolio-strip-item--5 .portfolio-strip-item__trigger {
+        height: 14.5rem;
+    }
+
+    .portfolio-strip-item__img {
+        transform: scale(1.14) skewX(6deg);
+    }
+
+    .portfolio-strip-item__trigger:hover .portfolio-strip-item__img {
+        transform: scale(1.18) skewX(6deg);
+    }
+
+    .portfolio-strip-item__overlay {
+        transform: skewX(6deg);
+        padding-inline: 1.25rem;
+    }
+
+    /* 5. Video Showcase Split */
+    .video-editorial {
+        grid-template-columns: minmax(0, 0.78fr) minmax(0, 1.38fr);
+        gap: var(--space-10);
+    }
+
+    .video-mosaic {
+        grid-template-columns: minmax(0, 1.55fr) minmax(0, 1fr);
+    }
+
+    .video-mosaic--single {
+        grid-template-columns: minmax(0, 1fr);
+    }
+
+    .video-tile--lead .video-tile__frame {
+        min-height: 20rem;
+    }
+
+    /* 6. Why Choose Us Charcoal Strip */
+    .home-why__grid {
+        grid-template-columns: minmax(0, 0.92fr) minmax(0, 2.35fr);
+        gap: var(--space-10);
+    }
+
+    .why-feature {
+        padding-inline: 1.65rem;
+    }
+
+    /* 7. Final Dark CTA Row */
+    .home-cta__row {
+        flex-direction: row;
+        align-items: center;
+        justify-content: space-between;
+        padding-left: clamp(5rem, 11vw, 11.5rem);
+    }
+
+    /* 8. Horizontal Editorial Footer */
+    .site-footer__nav-inline li+li::before {
+        margin-inline: 1rem;
+    }
+
+    .site-footer__main {
+        flex-direction: row;
+        align-items: center;
+        justify-content: space-between;
+        gap: var(--space-6);
+    }
+}
+
+/* Wide Desktop (1280px / 80rem) */
+@media (min-width: 80rem) {
+    .site-header__inner {
+        gap: 1.5rem;
+    }
+
+    .site-header__brand {
+        gap: 1.5rem;
+    }
+
+    .site-header .brand-logo-img {
+        height: 3.5rem;
+        max-width: 11.25rem;
+    }
+
+    .site-header__divider {
+        height: 2.375rem;
+    }
+
+    .nav-list {
+        gap: 0.65rem;
+    }
+
+    .service-banner {
+        min-height: 18.75rem;
+    }
+
+    .portfolio-strip-item__trigger {
+        height: 14rem;
+    }
+
+    .portfolio-strip-item--2 .portfolio-strip-item__trigger,
+    .portfolio-strip-item--4 .portfolio-strip-item__trigger {
+        height: 16.5rem;
+    }
+
+    .portfolio-strip-item--3 .portfolio-strip-item__trigger,
+    .portfolio-strip-item--5 .portfolio-strip-item__trigger {
+        height: 15.25rem;
+    }
+}

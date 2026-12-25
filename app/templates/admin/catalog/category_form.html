@@ -1,0 +1,123 @@
+{% extends "admin/base_admin.html" %}
+
+{% set page_heading = ('Edit ' if is_edit else 'Add ') ~ ('Service Category' if kind == 'service' else 'Portfolio Category') %}
+
+{% block title %}{{ page_heading }}{% endblock %}
+{% block topbar_title %}{{ page_heading }}{% endblock %}
+
+{% block content %}
+<nav class="adm-breadcrumbs" aria-label="Breadcrumb">
+    <a href="{{ url_for('admin.dashboard') }}">Dashboard</a>
+    <span aria-hidden="true">/</span>
+    <a href="{{ url_for(parent_endpoint) }}">{{ parent_label }}</a>
+    <span aria-hidden="true">/</span>
+    <a href="{{ url_for(list_endpoint) }}">Categories</a>
+    <span aria-hidden="true">/</span>
+    <span aria-current="page">{{ 'Edit' if is_edit else 'New' }}</span>
+</nav>
+
+<div class="adm-page-head">
+    <div>
+        <h2>{{ page_heading }}</h2>
+        <p class="adm-page-subtitle">Provide English and Marathi category labels and URL slug metadata.</p>
+    </div>
+    <div class="adm-head-actions">
+        <a href="{{ url_for(list_endpoint) }}" class="adm-btn adm-btn-outline adm-btn-sm">Back to Categories</a>
+    </div>
+</div>
+
+<form method="post" class="adm-form-layout" novalidate>
+    {{ form.hidden_tag() }}
+
+    <div class="adm-bilingual-grid">
+        <section class="adm-panel">
+            <div class="adm-panel-head">
+                <h3 class="adm-panel-title">English Details</h3>
+                <span class="adm-badge adm-badge-gold">Required</span>
+            </div>
+
+            <div class="adm-field">
+                <label class="adm-label" for="{{ form.name_en.id }}">{{ form.name_en.label.text }}</label>
+                {{ form.name_en(class="adm-input", **({'data-slug-source': 'true'} if not is_edit else {})) }}
+                {% for err in form.name_en.errors %}<p class="adm-field-error">{{ err }}</p>{% endfor %}
+            </div>
+
+            <div class="adm-field">
+                <label class="adm-label" for="{{ form.description_en.id }}">{{ form.description_en.label.text }}</label>
+                {{ form.description_en(class="adm-textarea", rows=4) }}
+                {% for err in form.description_en.errors %}<p class="adm-field-error">{{ err }}</p>{% endfor %}
+            </div>
+        </section>
+
+        <section class="adm-panel">
+            <div class="adm-panel-head">
+                <h3 class="adm-panel-title">Marathi Details (मराठी)</h3>
+                <span class="adm-badge">Bilingual</span>
+            </div>
+
+            <div class="adm-field">
+                <label class="adm-label" for="{{ form.name_mr.id }}">{{ form.name_mr.label.text }}</label>
+                {{ form.name_mr(class="adm-input", lang="mr") }}
+                {% for err in form.name_mr.errors %}<p class="adm-field-error">{{ err }}</p>{% endfor %}
+            </div>
+
+            <div class="adm-field">
+                <label class="adm-label" for="{{ form.description_mr.id }}">{{ form.description_mr.label.text }}</label>
+                {{ form.description_mr(class="adm-textarea", rows=4, lang="mr") }}
+                {% for err in form.description_mr.errors %}<p class="adm-field-error">{{ err }}</p>{% endfor %}
+            </div>
+        </section>
+    </div>
+
+    <section class="adm-panel">
+        <div class="adm-panel-head">
+            <h3 class="adm-panel-title">Routing & Visibility</h3>
+        </div>
+        <div class="adm-form-grid-3">
+            <div class="adm-field">
+                <label class="adm-label" for="{{ form.slug.id }}">{{ form.slug.label.text }}</label>
+                {{ form.slug(class="adm-input adm-mono", placeholder="auto-generated-from-english", **({'data-slug-target': 'true'} if not is_edit else {})) }}
+                <p class="adm-help">Lowercase letters, digits, and single hyphens only. Leave blank on create to auto-generate.</p>
+                {% for err in form.slug.errors %}<p class="adm-field-error">{{ err }}</p>{% endfor %}
+            </div>
+
+            <div class="adm-field">
+                <label class="adm-label" for="{{ form.display_order.id }}">{{ form.display_order.label.text }}</label>
+                {{ form.display_order(class="adm-input adm-mono", min=0) }}
+                {% for err in form.display_order.errors %}<p class="adm-field-error">{{ err }}</p>{% endfor %}
+            </div>
+
+            <div class="adm-field">
+                <span class="adm-label">Status</span>
+                <label class="adm-check" for="{{ form.is_active.id }}">
+                    {{ form.is_active() }}
+                    <span>{{ form.is_active.label.text }}</span>
+                </label>
+            </div>
+        </div>
+
+        {% if kind == 'service' %}
+        <div class="adm-bilingual-grid">
+            <div class="adm-field">
+                <label class="adm-label" for="{{ form.service_domain.id }}">{{ form.service_domain.label.text }}</label>
+                {{ form.service_domain(class="adm-select") }}
+                {% for err in form.service_domain.errors %}<p class="adm-field-error">{{ err }}</p>{% endfor %}
+            </div>
+            <div class="adm-field">
+                <label class="adm-label" for="{{ form.parent_category_id.id }}">{{ form.parent_category_id.label.text }}</label>
+                {{ form.parent_category_id(class="adm-select") }}
+                <p class="adm-help">Optional parent category to organize subcategories (e.g., Bailgada Racing categories).</p>
+                {% for err in form.parent_category_id.errors %}<p class="adm-field-error">{{ err }}</p>{% endfor %}
+            </div>
+        </div>
+        {% endif %}
+
+        <div class="adm-form-actions">
+            <a href="{{ url_for(list_endpoint) }}" class="adm-btn adm-btn-outline">Cancel</a>
+            <button type="submit" class="adm-btn adm-btn-primary">
+                {{ 'Save Category Changes' if is_edit else 'Create Category' }}
+            </button>
+        </div>
+    </section>
+</form>
+{% endblock %}

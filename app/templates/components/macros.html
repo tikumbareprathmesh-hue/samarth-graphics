@@ -1,0 +1,494 @@
+{# Reusable Samarth Graphics UI Macros (Phase 04) #}
+
+{% macro brand_logo_svg(dark=false, logo_url=none, brand_name='') %}
+<img class="brand-logo-img" src="{{ logo_url or url_for('static', filename='images/samarth.jpg') }}"
+    alt="{{ brand_name }}" height="44">
+{% endmacro %}
+
+{% macro service_icon(slug='') %}
+<span class="service-icon-box" aria-hidden="true">
+    {% if 'flex-banner' in slug or 'banner' in slug %}
+    <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75">
+        <rect x="3" y="4" width="18" height="12" rx="1.5" />
+        <path d="M7 20h10M9 16v4M15 16v4" />
+    </svg>
+    {% elif 'flex-printing' in slug or 'printing' in slug or 'digital-printing' in slug %}
+    <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75">
+        <polyline points="6 9 6 2 18 2 18 9" />
+        <path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2" />
+        <rect x="6" y="14" width="12" height="8" />
+    </svg>
+    {% elif 'visiting-card' in slug %}
+    <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75">
+        <rect x="2" y="5" width="20" height="14" rx="2" />
+        <circle cx="8" cy="12" r="2" />
+        <line x1="13" y1="10" x2="19" y2="10" />
+        <line x1="13" y1="14" x2="17" y2="14" />
+    </svg>
+    {% elif 'logo' in slug %}
+    <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75">
+        <path d="M12 2L2 7l10 5 10-5-10-5z" />
+        <path d="M2 17l10 5 10-5" />
+        <path d="M2 12l10 5 10-5" />
+    </svg>
+    {% elif 'poster' in slug or 'pamphlet' in slug %}
+    <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75">
+        <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z" />
+        <polyline points="14 2 14 8 20 8" />
+        <line x1="8" y1="13" x2="16" y2="13" />
+        <line x1="8" y1="17" x2="13" y2="17" />
+    </svg>
+    {% elif 'invitation' in slug %}
+    <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75">
+        <path d="M4 4h16c1.1 0 2 .9 2 2v12c0 1.1-.9 2-2 2H4c-1.1 0-2-.9-2-2V6c0-1.1.9-2 2-2z" />
+        <polyline points="22,6 12,13 2,6" />
+    </svg>
+    {% elif 'branding' in slug or 'advertising' in slug %}
+    <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75">
+        <path
+            d="M12 2v4M12 18v4M4.93 4.93l2.83 2.83M16.24 16.24l2.83 2.83M2 12h4M18 12h4M4.93 19.07l2.83-2.83M16.24 7.76l2.83-2.83" />
+        <circle cx="12" cy="12" r="3.5" />
+    </svg>
+    {% elif 'video' in slug %}
+    <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75">
+        <polygon points="23 7 16 12 23 17 23 7" />
+        <rect x="1" y="5" width="15" height="14" rx="2" ry="2" />
+    </svg>
+    {% else %}
+    <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75">
+        <polygon
+            points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2" />
+    </svg>
+    {% endif %}
+</span>
+{% endmacro %}
+
+{% macro language_switcher(current_lang, lang_switch_urls, t, dark=false) %}
+<nav class="lang-switch{% if dark %} lang-switch--dark{% endif %}" aria-label="{{ t('nav.language_label') }}">
+    <a href="{{ lang_switch_urls['en'] }}"
+        class="lang-switch__item{% if current_lang == 'en' %} lang-switch__item--active{% endif %}" lang="en"
+        hreflang="en" aria-label="{{ t('lang.switch_to_en') }}" {% if current_lang=='en' %}aria-current="true" {% endif
+        %}>
+        {{ t('lang.en_name') }}
+    </a>
+    <a href="{{ lang_switch_urls['mr'] }}"
+        class="lang-switch__item{% if current_lang == 'mr' %} lang-switch__item--active{% endif %}" lang="mr"
+        hreflang="mr" aria-label="{{ t('lang.switch_to_mr') }}" {% if current_lang=='mr' %}aria-current="true" {% endif
+        %}>
+        {{ t('lang.mr_name') }}
+    </a>
+</nav>
+{% endmacro %}
+
+{% macro section_heading(title, eyebrow=none, lead=none, display=false, heading_id=none) %}
+<header class="section-heading">
+    {% if eyebrow %}
+    <span class="eyebrow">{{ eyebrow }}</span>
+    {% endif %}
+    {% if display %}
+    <h1 {% if heading_id %}id="{{ heading_id }}" {% endif %} class="section-heading__display">{{ title }}</h1>
+    {% else %}
+    <h2 {% if heading_id %}id="{{ heading_id }}" {% endif %} class="section-heading__title">{{ title }}</h2>
+    {% endif %}
+    {% if lead %}
+    <p class="section-heading__lead">{{ lead }}</p>
+    {% endif %}
+</header>
+{% endmacro %}
+
+{% macro breadcrumbs(items, aria_label) %}
+<nav class="breadcrumb" aria-label="{{ aria_label }}">
+    <div class="container">
+        <ol class="breadcrumb__list">
+            {% for item in items %}
+            <li class="breadcrumb__item">
+                {% if not loop.last and item.href %}
+                <a class="breadcrumb__link" href="{{ item.href }}">{{ item.label }}</a>
+                <span class="breadcrumb__sep" aria-hidden="true">/</span>
+                {% else %}
+                <span class="breadcrumb__current" aria-current="page">{{ item.label }}</span>
+                {% endif %}
+            </li>
+            {% endfor %}
+        </ol>
+    </div>
+</nav>
+{% endmacro %}
+
+{% macro alert_banner(kind, title, message, dismiss_label='Dismiss', dismissible=true) %}
+<div class="alert alert--{{ kind }}" role="{{ 'alert' if kind in ['warning', 'error'] else 'status' }}">
+    <span class="alert__icon" aria-hidden="true">
+        {% if kind == 'success' %}
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <polyline points="20 6 9 17 4 12"></polyline>
+        </svg>
+        {% elif kind == 'warning' %}
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <path d="M10.29 3.86 1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"></path>
+            <line x1="12" y1="9" x2="12" y2="13"></line>
+            <line x1="12" y1="17" x2="12.01" y2="17"></line>
+        </svg>
+        {% elif kind == 'error' %}
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <circle cx="12" cy="12" r="10"></circle>
+            <line x1="15" y1="9" x2="9" y2="15"></line>
+            <line x1="9" y1="9" x2="15" y2="15"></line>
+        </svg>
+        {% else %}
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <circle cx="12" cy="12" r="10"></circle>
+            <line x1="12" y1="16" x2="12" y2="12"></line>
+            <line x1="12" y1="8" x2="12.01" y2="8"></line>
+        </svg>
+        {% endif %}
+    </span>
+    <div class="alert__content">
+        <p class="alert__title">{{ title }}</p>
+        <p class="alert__body">{{ message }}</p>
+    </div>
+    {% if dismissible %}
+    <button type="button" class="alert__dismiss" data-alert-dismiss aria-label="{{ dismiss_label }}">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+            aria-hidden="true">
+            <line x1="18" y1="6" x2="6" y2="18"></line>
+            <line x1="6" y1="6" x2="18" y2="18"></line>
+        </svg>
+    </button>
+    {% endif %}
+</div>
+{% endmacro %}
+
+{% macro loading_state(label, caption=none) %}
+<div class="loading-state" role="status" aria-live="polite" aria-label="{{ label }}">
+    <span class="spinner" aria-hidden="true"></span>
+    <span>{{ caption or label }}</span>
+</div>
+{% endmacro %}
+
+{% macro empty_state(title, body, cta_label=none, cta_href=none) %}
+<div class="empty-state">
+    <span class="empty-state__icon" aria-hidden="true">
+        <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5">
+            <rect x="3" y="3" width="18" height="18"></rect>
+            <line x1="3" y1="9" x2="21" y2="9"></line>
+            <line x1="9" y1="21" x2="9" y2="9"></line>
+        </svg>
+    </span>
+    <h2 class="empty-state__title">{{ title }}</h2>
+    <p class="empty-state__body">{{ body }}</p>
+    {% if cta_label and cta_href %}
+    <a href="{{ cta_href }}" class="btn btn--secondary">{{ cta_label }}</a>
+    {% endif %}
+</div>
+{% endmacro %}
+
+{% macro text_field(field_id, name, label, placeholder='', input_type='text', required=false, required_text='Required',
+hint=none, error=none, value='') %}
+<div class="form-field">
+    <label class="form-label" for="{{ field_id }}">
+        <span>{{ label }}</span>
+        {% if required %}
+        <span class="form-required">{{ required_text }}</span>
+        {% endif %}
+    </label>
+    <input class="form-control" id="{{ field_id }}" name="{{ name }}" type="{{ input_type }}"
+        placeholder="{{ placeholder }}" value="{{ value }}" {% if required %}required{% endif %} {% if hint or error
+        %}aria-describedby="{{ field_id }}-meta" {% endif %}>
+    {% if error %}
+    <span id="{{ field_id }}-meta" class="form-error" role="alert">{{ error }}</span>
+    {% elif hint %}
+    <span id="{{ field_id }}-meta" class="form-hint">{{ hint }}</span>
+    {% endif %}
+</div>
+{% endmacro %}
+
+{% macro select_field(field_id, name, label, placeholder, options, required=false, required_text='Required', hint=none)
+%}
+<div class="form-field">
+    <label class="form-label" for="{{ field_id }}">
+        <span>{{ label }}</span>
+        {% if required %}
+        <span class="form-required">{{ required_text }}</span>
+        {% endif %}
+    </label>
+    <div class="select-wrap">
+        <select class="form-control" id="{{ field_id }}" name="{{ name }}" {% if required %}required{% endif %} {% if
+            hint %}aria-describedby="{{ field_id }}-hint" {% endif %}>
+            <option value="">{{ placeholder }}</option>
+            {% for opt in options %}
+            <option value="{{ opt.value }}">{{ opt.label }}</option>
+            {% endfor %}
+        </select>
+        <svg class="select-wrap__icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+            stroke-width="2" aria-hidden="true">
+            <polyline points="6 9 12 15 18 9"></polyline>
+        </svg>
+    </div>
+    {% if hint %}
+    <span id="{{ field_id }}-hint" class="form-hint">{{ hint }}</span>
+    {% endif %}
+</div>
+{% endmacro %}
+
+{% macro lightbox_modal(aria_label, close_label, prev_label, next_label) %}
+<div class="lightbox" data-lightbox role="dialog" aria-modal="true" aria-label="{{ aria_label }}" hidden>
+    <div class="lightbox__backdrop" data-lightbox-close></div>
+    <div class="lightbox__dialog">
+        <div class="lightbox__bar">
+            <span data-lightbox-counter>1 / 1</span>
+            <button type="button" class="lightbox__btn" data-lightbox-close aria-label="{{ close_label }}">
+                {{ close_label }}
+            </button>
+        </div>
+        <div class="lightbox__stage">
+            <img class="lightbox__img" alt="" data-lightbox-img>
+        </div>
+        <div class="lightbox__footer">
+            <span data-lightbox-caption></span>
+            <div class="cluster">
+                <button type="button" class="lightbox__btn" data-lightbox-prev>{{ prev_label }}</button>
+                <button type="button" class="lightbox__btn" data-lightbox-next>{{ next_label }}</button>
+            </div>
+        </div>
+    </div>
+</div>
+{% endmacro %}
+
+{% macro wtforms_input(field, label, placeholder='', input_type='text', required=false, required_text='Required',
+hint=none) %}
+<div class="form-field">
+    <label class="form-label" for="{{ field.id }}">
+        <span>{{ label }}</span>
+        {% if required %}
+        <span class="form-required">{{ required_text }}</span>
+        {% endif %}
+    </label>
+    <input class="form-control" id="{{ field.id }}" name="{{ field.name }}" type="{{ input_type }}"
+        placeholder="{{ placeholder }}" value="{{ field.data if field.data is not none else '' }}" {% if required
+        %}required{% endif %} {% if field.errors %}aria-invalid="true" aria-describedby="{{ field.id }}-meta" {% elif
+        hint %}aria-describedby="{{ field.id }}-meta" {% endif %}>
+    {% if field.errors %}
+    <span id="{{ field.id }}-meta" class="form-error" role="alert">{{ field.errors[0] }}</span>
+    {% elif hint %}
+    <span id="{{ field.id }}-meta" class="form-hint">{{ hint }}</span>
+    {% endif %}
+</div>
+{% endmacro %}
+
+{% macro wtforms_select(field, label, required=false, required_text='Required', hint=none) %}
+<div class="form-field">
+    <label class="form-label" for="{{ field.id }}">
+        <span>{{ label }}</span>
+        {% if required %}
+        <span class="form-required">{{ required_text }}</span>
+        {% endif %}
+    </label>
+    <div class="select-wrap">
+        <select class="form-control" id="{{ field.id }}" name="{{ field.name }}" {% if required %}required{% endif %} {%
+            if field.errors %}aria-invalid="true" aria-describedby="{{ field.id }}-meta" {% elif hint
+            %}aria-describedby="{{ field.id }}-meta" {% endif %}>
+            {% for val, opt_label in field.choices %}
+            <option value="{{ val }}" {% if (field.data or '' )==val %}selected{% endif %}>{{ opt_label }}</option>
+            {% endfor %}
+        </select>
+        <svg class="select-wrap__icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+            stroke-width="2" aria-hidden="true">
+            <polyline points="6 9 12 15 18 9"></polyline>
+        </svg>
+    </div>
+    {% if field.errors %}
+    <span id="{{ field.id }}-meta" class="form-error" role="alert">{{ field.errors[0] }}</span>
+    {% elif hint %}
+    <span id="{{ field.id }}-meta" class="form-hint">{{ hint }}</span>
+    {% endif %}
+</div>
+{% endmacro %}
+
+{% macro wtforms_textarea(field, label, placeholder='', rows=4, required=false, required_text='Required', hint=none) %}
+<div class="form-field">
+    <label class="form-label" for="{{ field.id }}">
+        <span>{{ label }}</span>
+        {% if required %}
+        <span class="form-required">{{ required_text }}</span>
+        {% endif %}
+    </label>
+    <textarea class="form-control form-textarea" id="{{ field.id }}" name="{{ field.name }}" rows="{{ rows }}"
+        placeholder="{{ placeholder }}" {% if required %}required{% endif %} {% if field.errors %}aria-invalid="true"
+        aria-describedby="{{ field.id }}-meta" {% elif hint %}aria-describedby="{{ field.id }}-meta" {% endif
+        %}>{{ field.data if field.data is not none else '' }}</textarea>
+    {% if field.errors %}
+    <span id="{{ field.id }}-meta" class="form-error" role="alert">{{ field.errors[0] }}</span>
+    {% elif hint %}
+    <span id="{{ field.id }}-meta" class="form-hint">{{ hint }}</span>
+    {% endif %}
+</div>
+{% endmacro %}
+
+{% macro pagination_bar(pagination, endpoint, current_lang, active_category, search_query, prev_label, next_label,
+nav_label, active_domain=none) %}
+{% if pagination.pages > 1 %}
+{% set first_number = pagination.page - 2 if pagination.page - 2 > 2 else 2 %}
+{% set last_number = pagination.page + 2 if pagination.page + 2 < pagination.pages - 1 else pagination.pages - 1 %}
+<nav class="pagination" aria-label="{{ nav_label }}">
+    <span class="pagination__status">{{ pagination.page }} / {{ pagination.pages }}</span>
+    <div class="pagination__controls">
+        {% if pagination.has_prev %}
+        <a class="pagination__control" href="{{ url_for(endpoint, lang_code=current_lang, category=active_category, domain=active_domain, q=search_query or none, page=pagination.prev_page) }}">
+            <span aria-hidden="true">&larr;</span><span class="pagination__control-label">{{ prev_label }}</span>
+        </a>
+        {% else %}
+        <span class="pagination__control pagination__control--disabled" aria-disabled="true">
+            <span aria-hidden="true">&larr;</span><span class="pagination__control-label">{{ prev_label }}</span>
+        </span>
+        {% endif %}
+
+        <div class="pagination__pages" aria-label="{{ nav_label }}">
+            {% if pagination.page == 1 %}
+            <span class="pagination__number pagination__number--active pagination__number--edge" aria-current="page">1</span>
+            {% else %}
+            <a class="pagination__number pagination__number--edge{% if pagination.page > 2 %} pagination__number--distant{% endif %}"
+                href="{{ url_for(endpoint, lang_code=current_lang, category=active_category, domain=active_domain, q=search_query or none, page=1) }}">1</a>
+            {% endif %}
+
+            {% if first_number > 2 %}
+            <span class="pagination__ellipsis" aria-hidden="true">…</span>
+            {% endif %}
+
+            {% for page_number in range(first_number, last_number + 1) %}
+                {% if page_number > 1 and page_number < pagination.pages %}
+                    {% if page_number == pagination.page %}
+                    <span class="pagination__number pagination__number--active{% if page_number < pagination.page - 1 or page_number > pagination.page + 1 %} pagination__number--distant{% endif %}" aria-current="page">{{ page_number }}</span>
+                    {% else %}
+                    <a class="pagination__number{% if page_number < pagination.page - 1 or page_number > pagination.page + 1 %} pagination__number--distant{% endif %}"
+                        href="{{ url_for(endpoint, lang_code=current_lang, category=active_category, domain=active_domain, q=search_query or none, page=page_number) }}">{{ page_number }}</a>
+                    {% endif %}
+                {% endif %}
+            {% endfor %}
+
+            {% if last_number < pagination.pages - 1 %}
+            <span class="pagination__ellipsis" aria-hidden="true">…</span>
+            {% endif %}
+
+            {% if pagination.pages > 1 %}
+                {% if pagination.page == pagination.pages %}
+                <span class="pagination__number pagination__number--active pagination__number--edge" aria-current="page">{{ pagination.pages }}</span>
+                {% else %}
+                <a class="pagination__number pagination__number--edge{% if pagination.page < pagination.pages - 1 %} pagination__number--distant{% endif %}"
+                    href="{{ url_for(endpoint, lang_code=current_lang, category=active_category, domain=active_domain, q=search_query or none, page=pagination.pages) }}">{{ pagination.pages }}</a>
+                {% endif %}
+            {% endif %}
+        </div>
+
+        {% if pagination.has_next %}
+        <a class="pagination__control" href="{{ url_for(endpoint, lang_code=current_lang, category=active_category, domain=active_domain, q=search_query or none, page=pagination.next_page) }}">
+            <span class="pagination__control-label">{{ next_label }}</span><span aria-hidden="true">&rarr;</span>
+        </a>
+        {% else %}
+        <span class="pagination__control pagination__control--disabled" aria-disabled="true">
+            <span class="pagination__control-label">{{ next_label }}</span><span aria-hidden="true">&rarr;</span>
+        </span>
+        {% endif %}
+    </div>
+</nav>
+{% endif %}
+{% endmacro %}
+
+{% macro textarea_field(field_id, name, label, placeholder='', rows=4, required=false, required_text='Required',
+hint=none) %}
+<div class="form-field">
+    <label class="form-label" for="{{ field_id }}">
+        <span>{{ label }}</span>
+        {% if required %}
+        <span class="form-required">{{ required_text }}</span>
+        {% endif %}
+    </label>
+    <textarea class="form-control form-textarea" id="{{ field_id }}" name="{{ name }}" rows="{{ rows }}"
+        placeholder="{{ placeholder }}" {% if required %}required{% endif %} {% if hint
+        %}aria-describedby="{{ field_id }}-hint" {% endif %}></textarea>
+    {% if hint %}
+    <span id="{{ field_id }}-hint" class="form-hint">{{ hint }}</span>
+    {% endif %}
+</div>
+{% endmacro %}
+
+{% macro lightbox_modal(aria_label, close_label, prev_label, next_label) %}
+<div class="lightbox" data-lightbox role="dialog" aria-modal="true" aria-label="{{ aria_label }}" hidden>
+    <div class="lightbox__backdrop" data-lightbox-close></div>
+    <div class="lightbox__dialog">
+        <div class="lightbox__bar">
+            <span data-lightbox-counter>1 / 1</span>
+            <button type="button" class="lightbox__btn" data-lightbox-close aria-label="{{ close_label }}">
+                {{ close_label }}
+            </button>
+        </div>
+        <div class="lightbox__stage">
+            <img class="lightbox__img" alt="" data-lightbox-img>
+        </div>
+        <div class="lightbox__footer">
+            <span data-lightbox-caption></span>
+            <div class="cluster">
+                <button type="button" class="lightbox__btn" data-lightbox-prev>{{ prev_label }}</button>
+                <button type="button" class="lightbox__btn" data-lightbox-next>{{ next_label }}</button>
+            </div>
+        </div>
+    </div>
+</div>
+{% endmacro %}
+
+{% macro video_fallback(unavailable_title='Video Unavailable', unavailable_body='This video could not be loaded.', is_hidden=false) %}
+<div class="video-player-fallback" data-video-fallback role="status"{% if is_hidden %} hidden{% endif %}>
+    <span class="video-player-fallback__icon" aria-hidden="true">
+        <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M16 16v1a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2h2"/>
+            <path d="M10.66 5H14a2 2 0 0 1 2 2v3.34l1 1L23 7v10"/>
+            <line x1="1" y1="1" x2="23" y2="23"/>
+        </svg>
+    </span>
+    <span class="video-player-fallback__title">{{ unavailable_title }}</span>
+    <span class="video-player-fallback__text">{{ unavailable_body }}</span>
+</div>
+{% endmacro %}
+
+{% macro video_player(
+    video_url=none,
+    video_mime_type=none,
+    external_embed_url=none,
+    title='',
+    poster_url=none,
+    thumb_url=none,
+    watch_label='Play Video',
+    unavailable_title='Video Unavailable',
+    unavailable_body='This video could not be loaded.',
+    extra_player_class='',
+    frame_class=''
+) %}
+<div class="video-card__frame{{ ' ' + frame_class if frame_class else '' }}" data-video-player-box>
+    {% if video_url %}
+    <video class="video-card__player{{ ' ' + extra_player_class if extra_player_class else '' }}"
+           controls
+           preload="metadata"
+           playsinline
+           {% if poster_url %}poster="{{ poster_url }}"{% endif %}
+           aria-label="{{ title }}">
+        <source src="{{ video_url }}"{% if video_mime_type %} type="{{ video_mime_type }}"{% endif %}>
+    </video>
+    <span class="video-circle-play video-circle-play--overlay" data-video-play-overlay aria-hidden="true">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><polygon points="7 4 21 12 7 20 7 4"/></svg>
+    </span>
+    {{ video_fallback(unavailable_title, unavailable_body, is_hidden=true) }}
+    {% elif external_embed_url %}
+    <div class="video-embed-box" data-video-embed-url="{{ external_embed_url }}" data-video-title="{{ title }}">
+        {% if thumb_url or poster_url %}
+        <img class="video-card__thumb" src="{{ thumb_url or poster_url }}" alt="{{ title }}" loading="lazy" decoding="async">
+        {% else %}
+        <div class="video-lazy-box__backdrop" aria-hidden="true"></div>
+        {% endif %}
+        <button type="button" class="video-circle-play" data-video-load aria-label="{{ watch_label }}: {{ title }}">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><polygon points="7 4 21 12 7 20 7 4"/></svg>
+        </button>
+    </div>
+    {% else %}
+    {{ video_fallback(unavailable_title, unavailable_body, is_hidden=false) }}
+    {% endif %}
+</div>
+{% endmacro %}

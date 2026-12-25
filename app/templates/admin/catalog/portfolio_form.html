@@ -1,0 +1,304 @@
+{% extends "admin/base_admin.html" %}
+
+{% set page_heading = 'Edit Post' if is_edit else 'Create New Post' %}
+
+{% block title %}{{ page_heading }}{% endblock %}
+{% block topbar_title %}{{ page_heading }}{% endblock %}
+
+{% block content %}
+<nav class="adm-breadcrumbs" aria-label="Breadcrumb">
+    <a href="{{ url_for('admin.dashboard') }}">Dashboard</a>
+    <span aria-hidden="true">/</span>
+    <a href="{{ url_for('admin.portfolio_list') }}">Posts</a>
+    <span aria-hidden="true">/</span>
+    <span aria-current="page">{{ page_heading }}</span>
+</nav>
+
+<div class="adm-page-head create-post-heading">
+    <div>
+        <h2>{{ page_heading }}</h2>
+        <p class="adm-page-subtitle">
+            {% if is_edit %}
+            Update your post details and creative media.
+            {% else %}
+            Share your latest banner designs, photos and video creations.
+            {% endif %}
+        </p>
+    </div>
+    <div class="adm-head-actions">
+        {% if is_edit and project %}
+        <a href="{{ url_for('admin.portfolio_media', project_id=project.id) }}" class="adm-btn adm-btn-outline adm-btn-sm">
+            Manage media ({{ project.media_items | length }})
+        </a>
+        {% endif %}
+        <a href="{{ url_for('admin.portfolio_list') }}" class="adm-btn adm-btn-outline adm-btn-sm">All Posts</a>
+    </div>
+</div>
+
+<form method="post" enctype="multipart/form-data" class="adm-form-layout create-post-form" data-post-form novalidate>
+    {{ form.hidden_tag() }}
+    <input type="hidden" name="{{ form.description_en.name }}" value="{{ form.description_en.data or '' }}">
+    <input type="hidden" name="{{ form.description_mr.name }}" value="{{ form.description_mr.data or '' }}">
+    <input type="hidden" name="post_type" value="{{ post_type }}" data-post-type-value>
+    <input type="hidden" name="initial_cover_index" value="0" data-cover-index>
+
+    <div class="create-post-layout">
+        <div class="create-post-main">
+            <section class="adm-panel create-post-section" aria-labelledby="post-type-heading">
+                <div class="create-post-step-heading">
+                    <span class="create-post-step">1</span>
+                    <div>
+                        <h3 id="post-type-heading">Choose post type</h3>
+                        <p>{{ 'Post type is set when the post is created.' if is_edit else 'Pick the kind of creative work you want to share.' }}</p>
+                    </div>
+                </div>
+                <div class="post-type-options" role="radiogroup" aria-labelledby="post-type-heading">
+                    <label class="post-type-option{% if post_type != 'video' %} is-selected{% endif %}" data-post-type-option>
+                        <input type="radio" name="post_type_choice" value="image" data-post-type-radio {% if post_type != 'video' %}checked{% endif %} {% if is_edit %}disabled{% endif %}>
+                        <span class="post-type-icon" aria-hidden="true">
+                            <svg viewBox="0 0 24 24" fill="none"><rect x="3" y="4" width="18" height="16" rx="2" stroke="currentColor" stroke-width="1.8"/><circle cx="8.5" cy="9" r="1.5" stroke="currentColor" stroke-width="1.8"/><path d="m4 17 5-5 3 3 2-2 6 6" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
+                        </span>
+                        <span class="post-type-copy"><strong>Banner / Photo</strong><small>JPG, JPEG, PNG or WebP</small></span>
+                        <span class="post-type-check" aria-hidden="true">✓</span>
+                    </label>
+                    <label class="post-type-option{% if post_type == 'video' %} is-selected{% endif %}" data-post-type-option>
+                        <input type="radio" name="post_type_choice" value="video" data-post-type-radio {% if post_type == 'video' %}checked{% endif %} {% if is_edit %}disabled{% endif %}>
+                        <span class="post-type-icon" aria-hidden="true">
+                            <svg viewBox="0 0 24 24" fill="none"><rect x="3" y="5" width="18" height="14" rx="2" stroke="currentColor" stroke-width="1.8"/><path d="m10 9 5 3-5 3V9Z" fill="currentColor" stroke="currentColor" stroke-width="1.2"/></svg>
+                        </span>
+                        <span class="post-type-copy"><strong>Video</strong><small>MP4, WebM or MOV</small></span>
+                        <span class="post-type-check" aria-hidden="true">✓</span>
+                    </label>
+                </div>
+            </section>
+
+            <section class="adm-panel create-post-section" aria-labelledby="post-media-heading">
+                <div class="create-post-step-heading">
+                    <span class="create-post-step">2</span>
+                    <div>
+                        <h3 id="post-media-heading">Add your media</h3>
+                        <p data-media-instruction>Upload a main image. You can add a gallery and choose its cover.</p>
+                    </div>
+                </div>
+
+                {% if is_edit and video_url %}
+                <div class="current-post-media">
+                    <video controls playsinline preload="metadata" src="{{ video_url }}"></video>
+                    <div><strong>Current video</strong><span>Choose a new file to replace it, or remove it in Advanced Settings.</span></div>
+                </div>
+                {% elif is_edit and cover_url %}
+                <div class="current-post-media">
+                    <img src="{{ cover_url }}" alt="Current post cover">
+                    <div><strong>Current cover image</strong><span>Manage or replace gallery images using Manage media above.</span></div>
+                </div>
+                {% endif %}
+
+                <div class="upload-post-panel" data-upload-zone data-upload-kind="{{ 'video' if post_type == 'video' else 'image' }}" data-max-bytes="{{ config['SHOWCASE_VIDEO_MAX_BYTES'] if post_type == 'video' else config['CATALOG_IMAGE_MAX_BYTES'] }}" data-image-max-bytes="{{ config['CATALOG_IMAGE_MAX_BYTES'] }}" data-video-max-bytes="{{ config['SHOWCASE_VIDEO_MAX_BYTES'] }}" data-max-files="{{ config['CATALOG_IMAGE_MAX_BATCH'] }}" data-existing-video="{{ 'true' if video_url or (project and project.external_embed_url) else 'false' }}" data-existing-image="{{ 'true' if cover_url else 'false' }}">
+                    <div class="upload-post-icon" aria-hidden="true">
+                        <svg viewBox="0 0 24 24" fill="none"><path d="M12 16V4m0 0L7 9m5-5 5 5M4 16.5v2A1.5 1.5 0 0 0 5.5 20h13a1.5 1.5 0 0 0 1.5-1.5v-2" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
+                    </div>
+                    <strong data-upload-title>{{ 'Choose a video to upload' if post_type == 'video' else 'Choose image or images to upload' }}</strong>
+                    <span data-upload-help>
+                        {% if post_type == 'video' %}
+                        Select one MP4, WebM or MOV video, up to {{ (config['SHOWCASE_VIDEO_MAX_BYTES'] / 1048576) | round | int }} MB.
+                        {% else %}
+                        Select up to {{ config['CATALOG_IMAGE_MAX_BATCH'] }} JPG, JPEG, PNG or WebP images, up to {{ (config['CATALOG_IMAGE_MAX_BYTES'] / 1048576) | round | int }} MB each. The first is the cover by default.
+                        {% endif %}
+                    </span>
+                    <label class="adm-btn adm-btn-outline adm-btn-sm upload-post-browse" for="{{ form.video_file.id if post_type == 'video' else form.initial_images.id }}">
+                        Browse files
+                    </label>
+                    {{ form.video_file(class="upload-post-input", accept=".mp4,.webm,.mov,video/mp4,video/webm,video/quicktime", **{'data-upload-input': 'video'}) }}
+                    {{ form.initial_images(class="upload-post-input", multiple=true, disabled=is_edit, accept=".jpg,.jpeg,.png,.webp,image/jpeg,image/png,image/webp", **{'data-upload-input': 'image'}) }}
+                    <div class="studio-upload-preview post-upload-preview" data-upload-preview aria-live="polite"></div>
+                </div>
+                <div class="post-thumbnail-upload" data-thumbnail-upload hidden>
+                    <div>
+                        <strong>Custom video cover <span class="post-optional">(Optional)</span></strong>
+                        <p class="adm-help">Add an image to use as the video thumbnail and cover.</p>
+                    </div>
+                    <label class="adm-btn adm-btn-outline adm-btn-sm" for="{{ form.initial_images.id }}" data-thumbnail-browse>Choose cover image</label>
+                    <div class="studio-upload-preview post-upload-preview" data-thumbnail-preview aria-live="polite"></div>
+                </div>
+                {% for err in form.video_file.errors %}<p class="adm-field-error">{{ err }}</p>{% endfor %}
+                {% for err in form.initial_images.errors %}<p class="adm-field-error">{{ err }}</p>{% endfor %}
+
+                {% if is_edit %}
+                <p class="adm-help create-post-manage-media">
+                    Add or replace gallery images, remove media, and set a custom video cover in
+                    <a href="{{ url_for('admin.portfolio_media', project_id=project.id) }}">Manage media</a>.
+                </p>
+                {% endif %}
+            </section>
+
+            <section class="adm-panel create-post-section" aria-labelledby="post-details-heading">
+                <div class="create-post-step-heading">
+                    <span class="create-post-step">3</span>
+                    <div>
+                        <h3 id="post-details-heading">Add post details</h3>
+                        <p>Write a title and an optional caption in either language.</p>
+                    </div>
+                </div>
+
+                <div class="post-language-tabs" role="tablist" aria-label="Post language">
+                    <button type="button" class="post-language-tab is-active" role="tab" aria-selected="true" data-language-tab="en">
+                        English <span class="post-language-status" data-language-status="en"></span>
+                    </button>
+                    <button type="button" class="post-language-tab" role="tab" aria-selected="false" data-language-tab="mr" lang="mr">
+                        मराठी <span class="post-language-status" data-language-status="mr"></span>
+                    </button>
+                </div>
+
+                <div class="post-language-panel" role="tabpanel" data-language-panel="en">
+                    <div class="adm-field">
+                        <label class="adm-label" for="{{ form.title_en.id }}">Post title <span aria-hidden="true">*</span></label>
+                        {{ form.title_en(class="adm-input", maxlength=180, placeholder="Give your post a clear title", **({'data-slug-source': 'true', 'data-language-title': 'en'} if not is_edit else {'data-language-title': 'en'})) }}
+                        {% for err in form.title_en.errors %}<p class="adm-field-error">{{ err }}</p>{% endfor %}
+                    </div>
+                    <div class="adm-field">
+                        <label class="adm-label" for="{{ form.short_description_en.id }}">Caption / Description <span class="post-optional">(Optional)</span></label>
+                        {{ form.short_description_en(class="adm-textarea", rows=3, maxlength=320, placeholder="Add a few words about this design or video", **{'data-language-caption': 'en'}) }}
+                        {% for err in form.short_description_en.errors %}<p class="adm-field-error">{{ err }}</p>{% endfor %}
+                    </div>
+                </div>
+
+                <div class="post-language-panel" role="tabpanel" data-language-panel="mr" lang="mr" hidden>
+                    <div class="adm-field">
+                        <label class="adm-label" for="{{ form.title_mr.id }}">पोस्टचे शीर्षक <span class="post-optional">(ऐच्छिक)</span></label>
+                        {{ form.title_mr(class="adm-input", maxlength=180, placeholder="पोस्टचे शीर्षक लिहा", lang="mr", **{'data-language-title': 'mr'}) }}
+                        {% for err in form.title_mr.errors %}<p class="adm-field-error">{{ err }}</p>{% endfor %}
+                    </div>
+                    <div class="adm-field">
+                        <label class="adm-label" for="{{ form.short_description_mr.id }}">कॅप्शन / वर्णन <span class="post-optional">(ऐच्छिक)</span></label>
+                        {{ form.short_description_mr(class="adm-textarea", rows=3, placeholder="या डिझाइन किंवा व्हिडिओबद्दल थोडक्यात लिहा", lang="mr", **{'data-language-caption': 'mr'}) }}
+                        {% for err in form.short_description_mr.errors %}<p class="adm-field-error">{{ err }}</p>{% endfor %}
+                    </div>
+                </div>
+
+                <div class="adm-field post-category-field">
+                    <label class="adm-label" for="{{ form.category_id.id }}">Category <span aria-hidden="true">*</span></label>
+                    {{ form.category_id(class="adm-select", **{'data-required-category': 'true'}) }}
+                    {% for err in form.category_id.errors %}<p class="adm-field-error">{{ err }}</p>{% endfor %}
+                </div>
+            </section>
+
+            <details class="adm-panel advanced-post-settings">
+                <summary>Advanced Settings (Optional)</summary>
+                <div class="advanced-post-content">
+                    <p class="adm-help">These details are optional. Your post works without them.</p>
+                    <div class="adm-field">
+                        <label class="adm-label" for="{{ form.slug.id }}">URL slug</label>
+                        {{ form.slug(class="adm-input adm-mono", maxlength=140, **({'data-slug-target': 'true'} if not is_edit else {})) }}
+                        <p class="adm-help">Generated from the English title. Existing links are kept when editing.</p>
+                        {% for err in form.slug.errors %}<p class="adm-field-error">{{ err }}</p>{% endfor %}
+                    </div>
+                    <div class="adm-form-grid-3">
+                        <div class="adm-field">
+                            <label class="adm-label" for="{{ form.service_id.id }}">Related service</label>
+                            {{ form.service_id(class="adm-select") }}
+                            <p class="adm-help">Optional link to a service page.</p>
+                            {% for err in form.service_id.errors %}<p class="adm-field-error">{{ err }}</p>{% endfor %}
+                        </div>
+                        <div class="adm-field">
+                            <label class="adm-label" for="{{ form.completion_date.id }}">Completion date</label>
+                            {{ form.completion_date(class="adm-input", type="date") }}
+                            {% for err in form.completion_date.errors %}<p class="adm-field-error">{{ err }}</p>{% endfor %}
+                        </div>
+                        <div class="adm-field">
+                            <label class="adm-label" for="{{ form.client_name.id }}">Client / commission reference</label>
+                            {{ form.client_name(class="adm-input", placeholder="Optional") }}
+                            {% for err in form.client_name.errors %}<p class="adm-field-error">{{ err }}</p>{% endfor %}
+                        </div>
+                        <div class="adm-field">
+                            <label class="adm-label" for="{{ form.display_order.id }}">Display order</label>
+                            {{ form.display_order(class="adm-input", min=0, placeholder="Automatic") }}
+                            <p class="adm-help">Leave blank to use automatic ordering.</p>
+                            {% for err in form.display_order.errors %}<p class="adm-field-error">{{ err }}</p>{% endfor %}
+                        </div>
+                        <div class="adm-field">
+                            <label class="adm-label" for="{{ form.dimensions_label.id }}">Digital format / aspect ratio</label>
+                            {{ form.dimensions_label(class="adm-input", placeholder="e.g. 1080 × 1080") }}
+                            {% for err in form.dimensions_label.errors %}<p class="adm-field-error">{{ err }}</p>{% endfor %}
+                        </div>
+                        <div class="adm-field">
+                            <label class="adm-label" for="{{ form.tags.id }}">Tags</label>
+                            {{ form.tags(class="adm-input", placeholder="Separate with commas") }}
+                            {% for err in form.tags.errors %}<p class="adm-field-error">{{ err }}</p>{% endfor %}
+                        </div>
+                        <div class="adm-field">
+                            <label class="adm-label" for="{{ form.event_name.id }}">Event / race name</label>
+                            {{ form.event_name(class="adm-input", placeholder="Optional") }}
+                            {% for err in form.event_name.errors %}<p class="adm-field-error">{{ err }}</p>{% endfor %}
+                        </div>
+                    </div>
+                    <div class="adm-form-grid-3">
+                        <div class="adm-field">
+                            <label class="adm-label" for="{{ form.event_location.id }}">Event location</label>
+                            {{ form.event_location(class="adm-input", placeholder="Optional") }}
+                            {% for err in form.event_location.errors %}<p class="adm-field-error">{{ err }}</p>{% endfor %}
+                        </div>
+                        <div class="adm-field">
+                            <label class="adm-label" for="{{ form.seo_title_en.id }}">SEO title (English)</label>
+                            {{ form.seo_title_en(class="adm-input", maxlength=180) }}
+                            {% for err in form.seo_title_en.errors %}<p class="adm-field-error">{{ err }}</p>{% endfor %}
+                        </div>
+                        <div class="adm-field">
+                            <label class="adm-label" for="{{ form.seo_description_en.id }}">SEO description (English)</label>
+                            {{ form.seo_description_en(class="adm-input", maxlength=320) }}
+                            {% for err in form.seo_description_en.errors %}<p class="adm-field-error">{{ err }}</p>{% endfor %}
+                        </div>
+                    </div>
+                    <div class="adm-form-grid-3">
+                        <div class="adm-field">
+                            <label class="adm-label" for="{{ form.seo_title_mr.id }}">SEO title (मराठी)</label>
+                            {{ form.seo_title_mr(class="adm-input", maxlength=180, lang="mr") }}
+                            {% for err in form.seo_title_mr.errors %}<p class="adm-field-error">{{ err }}</p>{% endfor %}
+                        </div>
+                        <div class="adm-field">
+                            <label class="adm-label" for="{{ form.seo_description_mr.id }}">SEO description (मराठी)</label>
+                            {{ form.seo_description_mr(class="adm-input", maxlength=320, lang="mr") }}
+                            {% for err in form.seo_description_mr.errors %}<p class="adm-field-error">{{ err }}</p>{% endfor %}
+                        </div>
+                        <div class="adm-field" data-video-advanced>
+                            <label class="adm-label" for="{{ form.external_embed_url.id }}">External video URL</label>
+                            {{ form.external_embed_url(class="adm-input", placeholder="HTTPS YouTube or Vimeo link") }}
+                            {% for err in form.external_embed_url.errors %}<p class="adm-field-error">{{ err }}</p>{% endfor %}
+                        </div>
+                    </div>
+                    <div class="advanced-post-checks">
+                        <label class="adm-check" for="{{ form.client_showcase_consent.id }}">
+                            {{ form.client_showcase_consent() }}
+                            <span>Client showcase permission confirmed</span>
+                        </label>
+                        {% if is_edit and video_url %}
+                        <label class="adm-check" for="{{ form.remove_video.id }}">
+                            {{ form.remove_video() }}
+                            <span>Remove uploaded video file</span>
+                        </label>
+                        {% endif %}
+                    </div>
+                </div>
+            </details>
+        </div>
+
+        <aside class="create-post-sidebar">
+            <section class="adm-panel post-publish-panel">
+                <h3>Publish</h3>
+                <label class="post-feature-toggle" for="{{ form.is_featured.id }}">
+                    {{ form.is_featured() }}
+                    <span><strong>Feature on Homepage</strong><small>Highlight this post on the home page.</small></span>
+                </label>
+                <div class="post-publish-buttons">
+                    <button type="submit" name="publish_action" value="draft" class="adm-btn adm-btn-outline">Save as Draft</button>
+                    <button type="submit" name="publish_action" value="publish" class="adm-btn adm-btn-primary">Publish Post</button>
+                </div>
+                <p class="post-form-error" data-form-error role="alert" hidden></p>
+                <p class="studio-upload-status" data-upload-status role="status" aria-live="polite"></p>
+                <div class="studio-upload-progress" data-upload-progress role="progressbar" aria-label="Media upload progress" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" aria-hidden="true">
+                    <span data-progress-bar></span>
+                </div>
+            </section>
+        </aside>
+    </div>
+</form>
+{% endblock %}

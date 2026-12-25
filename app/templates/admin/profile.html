@@ -1,0 +1,140 @@
+{% extends "admin/base_admin.html" %}
+{% from "admin/_icons.html" import icon %}
+
+{% block title %}My Profile{% endblock %}
+{% block topbar_title %}Administrator Profile & Security{% endblock %}
+
+{% block content %}
+<div class="adm-page-head">
+    <div>
+        <h2>Account Profile</h2>
+        <p class="adm-page-subtitle">
+            Review assigned role permissions, inspect sign-in history, and rotate your password.
+        </p>
+    </div>
+</div>
+
+<div class="adm-profile-grid">
+    <section class="adm-panel" aria-labelledby="identity-heading">
+        <div class="adm-panel-head">
+            <h3 class="adm-panel-title" id="identity-heading">Assigned Identity & Access</h3>
+            <span class="adm-badge adm-badge-gold">{{ 'Active' if current_admin.is_active else 'Inactive' }}</span>
+        </div>
+
+        <dl class="adm-meta-list">
+            <div class="adm-meta-row">
+                <dt>Display Name</dt>
+                <dd>{{ current_admin.full_name }}</dd>
+            </div>
+            <div class="adm-meta-row">
+                <dt>Username</dt>
+                <dd class="adm-mono">{{ current_admin.username }}</dd>
+            </div>
+            <div class="adm-meta-row">
+                <dt>Email Address</dt>
+                <dd>{{ current_admin.email }}</dd>
+            </div>
+            <div class="adm-meta-row">
+                <dt>Assigned Roles</dt>
+                <dd>{{ admin_roles | join(', ') or 'None' }}</dd>
+            </div>
+            <div class="adm-meta-row">
+                <dt>Account Status</dt>
+                <dd>{{ 'Active' if current_admin.is_active else 'Inactive' }}</dd>
+            </div>
+            <div class="adm-meta-row">
+                <dt>Last Login (UTC)</dt>
+                <dd class="adm-mono">
+                    {% if current_admin.last_login_at %}
+                        {{ current_admin.last_login_at.strftime('%Y-%m-%d %H:%M UTC') }}
+                    {% else %}
+                        First active session
+                    {% endif %}
+                </dd>
+            </div>
+            <div class="adm-meta-row">
+                <dt>Last Login IP</dt>
+                <dd class="adm-mono">{{ current_admin.last_login_ip or 'Unavailable' }}</dd>
+            </div>
+        </dl>
+        <p class="adm-help adm-help-spaced">
+            Role and permission grants cannot be changed from profile settings. Super Admins govern access policies separately.
+        </p>
+    </section>
+
+    <div class="adm-profile-stack">
+        <section class="adm-panel" aria-labelledby="edit-profile-heading">
+            <div class="adm-panel-head">
+                <h3 class="adm-panel-title" id="edit-profile-heading">Update Display Name</h3>
+            </div>
+
+            <form method="post" action="{{ url_for('admin.profile') }}" novalidate>
+                {{ profile_form.hidden_tag() }}
+                <div class="adm-field">
+                    <label class="adm-label" for="{{ profile_form.full_name.id }}">{{ profile_form.full_name.label.text }}</label>
+                    {{ profile_form.full_name(class="adm-input", required=true) }}
+                    {% for error in profile_form.full_name.errors %}
+                        <p class="adm-field-error">{{ error }}</p>
+                    {% endfor %}
+                </div>
+                <button type="submit" class="adm-btn adm-btn-dark">Save Display Name</button>
+            </form>
+        </section>
+
+        <section class="adm-panel" aria-labelledby="change-password-heading">
+            <div class="adm-panel-head">
+                <h3 class="adm-panel-title" id="change-password-heading">Rotate Account Password</h3>
+            </div>
+
+            <form method="post" action="{{ url_for('admin.change_password') }}" novalidate>
+                {{ password_form.hidden_tag() }}
+
+                <div class="adm-field">
+                    <label class="adm-label" for="{{ password_form.current_password.id }}">{{ password_form.current_password.label.text }}</label>
+                    <div class="adm-password-wrap">
+                        {{ password_form.current_password(class="adm-input", autocomplete="current-password", required=true) }}
+                        <button type="button" class="adm-password-toggle" data-toggle-password="{{ password_form.current_password.id }}" data-visible="false" aria-pressed="false" aria-label="Show password">
+                            {{ icon('eye') }}
+                            <span>View</span>
+                        </button>
+                    </div>
+                    {% for error in password_form.current_password.errors %}
+                        <p class="adm-field-error">{{ error }}</p>
+                    {% endfor %}
+                </div>
+
+                <div class="adm-field">
+                    <label class="adm-label" for="{{ password_form.new_password.id }}">{{ password_form.new_password.label.text }}</label>
+                    <div class="adm-password-wrap">
+                        {{ password_form.new_password(class="adm-input", autocomplete="new-password", required=true) }}
+                        <button type="button" class="adm-password-toggle" data-toggle-password="{{ password_form.new_password.id }}" data-visible="false" aria-pressed="false" aria-label="Show password">
+                            {{ icon('eye') }}
+                            <span>View</span>
+                        </button>
+                    </div>
+                    <p class="adm-help">Minimum 12 characters. Changing password invalidates any other active sessions.</p>
+                    {% for error in password_form.new_password.errors %}
+                        <p class="adm-field-error">{{ error }}</p>
+                    {% endfor %}
+                </div>
+
+                <div class="adm-field">
+                    <label class="adm-label" for="{{ password_form.confirm_password.id }}">{{ password_form.confirm_password.label.text }}</label>
+                    <div class="adm-password-wrap">
+                        {{ password_form.confirm_password(class="adm-input", autocomplete="new-password", required=true) }}
+                        <button type="button" class="adm-password-toggle" data-toggle-password="{{ password_form.confirm_password.id }}" data-visible="false" aria-pressed="false" aria-label="Show password">
+                            {{ icon('eye') }}
+                            <span>View</span>
+                        </button>
+                    </div>
+                    {% for error in password_form.confirm_password.errors %}
+                        <p class="adm-field-error">{{ error }}</p>
+                    {% endfor %}
+                </div>
+
+                <button type="submit" class="adm-btn adm-btn-primary">Update Password</button>
+            </form>
+        </section>
+    </div>
+</div>
+{% endblock %}

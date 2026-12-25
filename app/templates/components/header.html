@@ -1,0 +1,190 @@
+{% from "components/macros.html" import brand_logo_svg, language_switcher %}
+{% set header_wa_href = business_settings.whatsapp_url if business_settings and business_settings.whatsapp_url else
+'https://wa.me/918329298812' %}
+
+<header class="site-header">
+    <div class="container site-header__inner">
+        <div class="site-header__brand">
+            <a href="{{ url_for('main.index', lang_code=current_lang) }}" class="brand-lockup"
+                aria-label="{{ site_brand_name }}">
+                {{ brand_logo_svg(dark=false, logo_url=url_for('static', filename='images/namesmrth.png'),
+                brand_name=site_brand_name) }}
+            </a>
+            <span class="site-header__divider" aria-hidden="true"></span>
+        </div>
+
+        <nav class="site-header__nav" aria-label="{{ t('nav.primary_label') }}">
+            <ul class="nav-list">
+                <li>
+                    <a class="nav-link" href="{{ url_for('main.index', lang_code=current_lang) }}" {% if
+                        request.endpoint=='main.index' %}aria-current="page" {% endif %}>
+                        {{ t('nav.home') }}
+                    </a>
+                </li>
+                <li>
+                    <a class="nav-link" href="{{ url_for('portfolio.index', lang_code=current_lang) }}" {% if
+                        request.endpoint in ['portfolio.index', 'portfolio.detail' ] %}aria-current="page" {% endif %}>
+                        {{ t('nav.portfolio') }}
+                    </a>
+                </li>
+                <li>
+                    <a class="nav-link" href="{{ url_for('portfolio.videos', lang_code=current_lang) }}" {% if
+                        request.endpoint=='portfolio.videos' %}aria-current="page" {% endif %}>
+                        {{ t('nav.videos') }}
+                    </a>
+                </li>
+                <li>
+                    <a class="nav-link" href="{{ url_for('main.about', lang_code=current_lang) }}" {% if
+                        request.endpoint=='main.about' %}aria-current="page" {% endif %}>
+                        {{ t('nav.about') }}
+                    </a>
+                </li>
+                <li>
+                    <a class="nav-link" href="{{ url_for('main.contact', lang_code=current_lang) }}" {% if
+                        request.endpoint in ['main.contact', 'main.contact_confirmation' ] %}aria-current="page" {%
+                        endif %}>
+                        {{ t('nav.contact') }}
+                    </a>
+                </li>
+            </ul>
+        </nav>
+
+        <div class="site-header__actions">
+            <a href="{{ header_wa_href }}" target="_blank" rel="noopener noreferrer"
+                class="btn btn--primary btn--sm header-wa-cta" aria-label="{{ t('actions.whatsapp_hero') }}">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+                    <path
+                        d="M20.5 3.5A11.8 11.8 0 0 0 12.1 0C5.6 0 .3 5.3.3 11.8c0 2.1.6 4.1 1.6 5.9L.2 24l6.5-1.7a11.8 11.8 0 0 0 5.4 1.3h.1c6.5 0 11.8-5.3 11.8-11.8 0-3.1-1.2-6.1-3.5-8.3ZM12.1 21.6c-1.7 0-3.4-.5-4.9-1.4l-.4-.2-3.8 1 1-3.7-.3-.4a9.7 9.7 0 1 1 8.4 4.7Zm5.3-7.3c-.3-.2-1.7-.8-2-.9-.3-.1-.5-.2-.7.2-.2.3-.7.9-.9 1.1-.2.2-.3.2-.7.1-.3-.2-1.2-.5-2.3-1.5-.9-.8-1.5-1.7-1.7-2-.2-.3 0-.5.1-.6l.5-.6.3-.5c.1-.2 0-.4 0-.5l-.9-2.1c-.2-.5-.5-.4-.7-.4H8c-.2 0-.5.1-.8.4-.3.3-1 1-1 2.4s1 2.7 1.1 2.9c.2.2 2 3.1 4.9 4.3.7.3 1.3.5 1.7.6.7.2 1.4.2 1.9.1.6-.1 1.7-.7 1.9-1.3.2-.6.2-1.2.2-1.3-.1-.1-.3-.2-.6-.4Z" />
+                </svg>
+                <span>{{ t('contact.whatsapp_short') }}</span>
+            </a>
+            {{ language_switcher(current_lang, lang_switch_urls, t, dark=false) }}
+            <button type="button" class="menu-toggle" data-menu-open aria-expanded="false"
+                aria-controls="mobile-nav-drawer" aria-label="{{ t('nav.menu_open') }}">
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+                    aria-hidden="true">
+                    <line x1="3" y1="7" x2="21" y2="7"></line>
+                    <line x1="3" y1="12" x2="21" y2="12"></line>
+                    <line x1="3" y1="17" x2="21" y2="17"></line>
+                </svg>
+            </button>
+        </div>
+    </div>
+</header>
+
+<aside id="mobile-nav-drawer" class="mobile-drawer" data-mobile-drawer role="dialog" aria-modal="true"
+    aria-label="{{ t('nav.mobile_drawer_label') }}" hidden>
+    <div class="mobile-drawer__backdrop" data-menu-close aria-hidden="true"></div>
+    <div class="mobile-drawer__panel">
+        <div class="mobile-drawer__head">
+            <span class="brand-lockup">
+                {{ brand_logo_svg(dark=false, logo_url=url_for('static', filename='images/namesmrth.png'),
+                brand_name=site_brand_name) }}
+            </span>
+            <button type="button" class="mobile-drawer__close" data-menu-close aria-label="{{ t('nav.menu_close') }}">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1"
+                    stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <line x1="18" y1="6" x2="6" y2="18"></line>
+                    <line x1="6" y1="6" x2="18" y2="18"></line>
+                </svg>
+            </button>
+        </div>
+
+        <nav class="mobile-drawer__nav" aria-label="{{ t('nav.primary_label') }}">
+            <ul class="mobile-drawer__list">
+                <li class="mobile-drawer__item">
+                    <a class="mobile-drawer__link" href="{{ url_for('main.index', lang_code=current_lang) }}" {% if
+                        request.endpoint=='main.index' %}aria-current="page" {% endif %}>
+                        <svg class="mobile-drawer__icon" width="15" height="15" viewBox="0 0 24 24" fill="none"
+                            stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"
+                            aria-hidden="true">
+                            <path d="M3 10.5 12 3l9 7.5"></path>
+                            <path d="M5 9.5V20a1 1 0 0 0 1 1h4v-6h4v6h4a1 1 0 0 0 1-1V9.5"></path>
+                        </svg>
+                        <span class="mobile-drawer__label">{{ t('nav.home') }}</span>
+                    </a>
+                </li>
+                <li class="mobile-drawer__item">
+                    <a class="mobile-drawer__link" href="{{ url_for('portfolio.index', lang_code=current_lang) }}" {% if
+                        request.endpoint in ['portfolio.index', 'portfolio.detail' ] %}aria-current="page" {% endif %}>
+                        <svg class="mobile-drawer__icon" width="15" height="15" viewBox="0 0 24 24" fill="none"
+                            stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"
+                            aria-hidden="true">
+                            <rect x="3" y="3" width="7" height="7" rx="1.5"></rect>
+                            <rect x="14" y="3" width="7" height="7" rx="1.5"></rect>
+                            <rect x="3" y="14" width="7" height="7" rx="1.5"></rect>
+                            <rect x="14" y="14" width="7" height="7" rx="1.5"></rect>
+                        </svg>
+                        <span class="mobile-drawer__label">{{ t('nav.portfolio') }}</span>
+                    </a>
+                </li>
+                <li class="mobile-drawer__item">
+                    <a class="mobile-drawer__link" href="{{ url_for('portfolio.videos', lang_code=current_lang) }}" {%
+                        if request.endpoint=='portfolio.videos' %}aria-current="page" {% endif %}>
+                        <svg class="mobile-drawer__icon" width="15" height="15" viewBox="0 0 24 24" fill="none"
+                            stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"
+                            aria-hidden="true">
+                            <rect x="2" y="4" width="20" height="16" rx="2.5"></rect>
+                            <polygon points="10 9 16 12 10 15 10 9"></polygon>
+                        </svg>
+                        <span class="mobile-drawer__label">{{ t('nav.videos') }}</span>
+                    </a>
+                </li>
+                <li class="mobile-drawer__item">
+                    <a class="mobile-drawer__link" href="{{ url_for('services.index', lang_code=current_lang) }}" {% if
+                        request.endpoint in ['services.index', 'services.detail' ] %}aria-current="page" {% endif %}>
+                        <svg class="mobile-drawer__icon" width="15" height="15" viewBox="0 0 24 24" fill="none"
+                            stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"
+                            aria-hidden="true">
+                            <polygon points="12 2 2 7 12 12 22 7 12 2"></polygon>
+                            <polyline points="2 12 12 17 22 12"></polyline>
+                            <polyline points="2 17 12 22 22 17"></polyline>
+                        </svg>
+                        <span class="mobile-drawer__label">{{ t('nav.services') }}</span>
+                    </a>
+                </li>
+                <li class="mobile-drawer__item">
+                    <a class="mobile-drawer__link" href="{{ url_for('main.about', lang_code=current_lang) }}" {% if
+                        request.endpoint=='main.about' %}aria-current="page" {% endif %}>
+                        <svg class="mobile-drawer__icon" width="15" height="15" viewBox="0 0 24 24" fill="none"
+                            stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"
+                            aria-hidden="true">
+                            <circle cx="12" cy="12" r="9"></circle>
+                            <line x1="12" y1="16" x2="12" y2="12"></line>
+                            <line x1="12" y1="8" x2="12.01" y2="8"></line>
+                        </svg>
+                        <span class="mobile-drawer__label">{{ t('nav.about') }}</span>
+                    </a>
+                </li>
+                <li class="mobile-drawer__item">
+                    <a class="mobile-drawer__link" href="{{ url_for('main.contact', lang_code=current_lang) }}" {% if
+                        request.endpoint in ['main.contact', 'main.contact_confirmation' ] %}aria-current="page" {%
+                        endif %}>
+                        <svg class="mobile-drawer__icon" width="15" height="15" viewBox="0 0 24 24" fill="none"
+                            stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"
+                            aria-hidden="true">
+                            <path
+                                d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72 12.84 12.84 0 0 0 .7 2.81 2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45 12.84 12.84 0 0 0 2.81.7A2 2 0 0 1 22 16.92z">
+                            </path>
+                        </svg>
+                        <span class="mobile-drawer__label">{{ t('nav.contact') }}</span>
+                    </a>
+                </li>
+            </ul>
+        </nav>
+
+        <div class="mobile-drawer__footer">
+            <a href="{{ header_wa_href }}" target="_blank" rel="noopener noreferrer" class="mobile-drawer__wa-btn">
+                <svg width="15" height="15" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+                    <path
+                        d="M20.5 3.5A11.8 11.8 0 0 0 12.1 0C5.6 0 .3 5.3.3 11.8c0 2.1.6 4.1 1.6 5.9L.2 24l6.5-1.7a11.8 11.8 0 0 0 5.4 1.3h.1c6.5 0 11.8-5.3 11.8-11.8 0-3.1-1.2-6.1-3.5-8.3ZM12.1 21.6c-1.7 0-3.4-.5-4.9-1.4l-.4-.2-3.8 1 1-3.7-.3-.4a9.7 9.7 0 1 1 8.4 4.7Zm5.3-7.3c-.3-.2-1.7-.8-2-.9-.3-.1-.5-.2-.7.2-.2.3-.7.9-.9 1.1-.2.2-.3.2-.7.1-.3-.2-1.2-.5-2.3-1.5-.9-.8-1.5-1.7-1.7-2-.2-.3 0-.5.1-.6l.5-.6.3-.5c.1-.2 0-.4 0-.5l-.9-2.1c-.2-.5-.5-.4-.7-.4H8c-.2 0-.5.1-.8.4-.3.3-1 1-1 2.4s1 2.7 1.1 2.9c.2.2 2 3.1 4.9 4.3.7.3 1.3.5 1.7.6.7.2 1.4.2 1.9.1.6-.1 1.7-.7 1.9-1.3.2-.6.2-1.2.2-1.3-.1-.1-.3-.2-.6-.4Z" />
+                </svg>
+                <span>{{ t('actions.whatsapp_hero') }}</span>
+            </a>
+
+            <div class="mobile-drawer__lang">
+                {{ language_switcher(current_lang, lang_switch_urls, t, dark=false) }}
+            </div>
+        </div>
+    </div>
+</aside>

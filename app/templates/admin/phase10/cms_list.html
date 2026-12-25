@@ -1,0 +1,135 @@
+{% extends "admin/base_admin.html" %}
+
+{% block title %}Website Content (CMS){% endblock %}
+{% block topbar_title %}Website Content Management{% endblock %}
+
+{% block content %}
+<nav class="adm-breadcrumbs" aria-label="Breadcrumb">
+    <a href="{{ url_for('admin.dashboard') }}">Dashboard</a>
+    <span aria-hidden="true">/</span>
+    <span aria-current="page">Website CMS</span>
+</nav>
+
+<div class="adm-page-head">
+    <div>
+        <h2>Bilingual Page Sections (Draft &amp; Publishing)</h2>
+        <p class="adm-page-subtitle">
+            Manage Homepage, About Us, Contact &amp; Legal copy across English and Marathi. Drafts remain strictly private until explicitly published.
+        </p>
+    </div>
+    <div class="adm-head-actions">
+        {% if can_create %}
+        <a href="{{ url_for('admin.cms_create') }}" class="adm-btn adm-btn-primary adm-btn-sm">+ New Content Section</a>
+        {% endif %}
+    </div>
+</div>
+
+<form method="get" class="adm-toolbar" aria-label="Filter CMS sections">
+    <div class="adm-toolbar-field">
+        <label for="cms-page">Page</label>
+        <select id="cms-page" name="page" class="adm-select">
+            <option value="all" {% if page_filter == 'all' %}selected{% endif %}>All Pages</option>
+            {% for pk, plabel in page_options %}
+            <option value="{{ pk }}" {% if page_filter == pk %}selected{% endif %}>{{ plabel }}</option>
+            {% endfor %}
+        </select>
+    </div>
+    <div class="adm-toolbar-field">
+        <label for="cms-status">State</label>
+        <select id="cms-status" name="status" class="adm-select">
+            <option value="all" {% if status_filter == 'all' %}selected{% endif %}>All States</option>
+            <option value="published" {% if status_filter == 'published' %}selected{% endif %}>Published</option>
+            <option value="draft" {% if status_filter == 'draft' %}selected{% endif %}>Draft Only</option>
+            <option value="pending_draft" {% if status_filter == 'pending_draft' %}selected{% endif %}>Published with Unsaved Draft</option>
+        </select>
+    </div>
+    <div class="adm-toolbar-actions">
+        <button type="submit" class="adm-btn adm-btn-dark adm-btn-sm">Filter</button>
+        {% if page_filter != 'all' or status_filter != 'all' %}
+        <a href="{{ url_for('admin.cms_list') }}" class="adm-btn adm-btn-outline adm-btn-sm">Reset</a>
+        {% endif %}
+    </div>
+</form>
+
+<section class="adm-panel">
+    {% if blocks %}
+    <div class="adm-table-wrap">
+        <table class="adm-table">
+            <thead>
+                <tr>
+                    <th scope="col">Page / Section</th>
+                    <th scope="col">English &amp; Marathi Headings</th>
+                    <th scope="col">Publishing State</th>
+                    <th scope="col">Updated (UTC)</th>
+                    <th scope="col">Actions</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for blk in blocks %}
+                {% set tr_en = blk.get_translation('en', fallback='en') %}
+                {% set tr_mr = blk.get_translation('mr', fallback='mr') %}
+                <tr>
+                    <td>
+                        <div class="adm-title-stack">
+                            <span class="adm-badge adm-mono">{{ blk.page_key }}</span>
+                            <span class="adm-mono">{{ blk.section_key }}</span>
+                        </div>
+                    </td>
+                    <td>
+                        <div class="adm-title-stack">
+                            <strong>{{ (tr_en.title if tr_en and tr_en.title else '—') }}</strong>
+                            <span class="adm-title-mr">{{ (tr_mr.title if tr_mr and tr_mr.title else 'No Marathi heading') }}</span>
+                        </div>
+                    </td>
+                    <td>
+                        <div class="adm-table-actions">
+                            {% if blk.publish_status == 'published' %}
+                            <span class="adm-badge adm-badge-success">Published</span>
+                            {% else %}
+                            <span class="adm-badge adm-badge-muted">Draft</span>
+                            {% endif %}
+                            {% if blk.has_draft_changes %}
+                            <span class="adm-badge adm-badge-status-revised">Staged Draft</span>
+                            {% endif %}
+                        </div>
+                    </td>
+                    <td>
+                        <div class="adm-title-stack">
+                            <span class="adm-mono">{{ blk.updated_at.strftime('%Y-%m-%d %H:%M') if blk.updated_at else '-' }}</span>
+                            <span class="adm-title-mr">{{ blk.updated_by_admin.username if blk.updated_by_admin else 'System' }}</span>
+                        </div>
+                    </td>
+                    <td>
+                        <div class="adm-table-actions">
+                            <a href="{{ url_for('admin.cms_preview', content_id=blk.id, mode='draft' if blk.has_draft_changes or blk.publish_status == 'draft' else 'published') }}" class="adm-btn adm-btn-outline adm-btn-sm">Preview</a>
+                            {% if can_edit %}
+                            <a href="{{ url_for('admin.cms_edit', content_id=blk.id) }}" class="adm-btn adm-btn-dark adm-btn-sm">Edit</a>
+                            {% endif %}
+                            {% if can_publish and (blk.publish_status == 'draft' or blk.has_draft_changes) %}
+                            <form method="post" action="{{ url_for('admin.cms_publish', content_id=blk.id) }}" data-confirm="Publish section '{{ blk.page_key }}.{{ blk.section_key }}' live to visitors?">
+                                {{ action_form.hidden_tag() }}
+                                <button type="submit" class="adm-btn adm-btn-primary adm-btn-sm">Publish</button>
+                            </form>
+                            {% elif can_unpublish and blk.publish_status == 'published' %}
+                            <form method="post" action="{{ url_for('admin.cms_unpublish', content_id=blk.id) }}" data-confirm="Withdraw '{{ blk.page_key }}.{{ blk.section_key }}' from public pages back to Draft?">
+                                {{ action_form.hidden_tag() }}
+                                <button type="submit" class="adm-btn adm-btn-outline adm-btn-sm">Unpublish</button>
+                            </form>
+                            {% endif %}
+                        </div>
+                    </td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+    {% else %}
+    <div class="adm-empty-state">
+        <p>No CMS content sections created yet. Public pages fall back cleanly to built-in bilingual labels until you publish sections here.</p>
+        {% if can_create %}
+        <a href="{{ url_for('admin.cms_create') }}" class="adm-btn adm-btn-primary adm-btn-sm">Create First CMS Section</a>
+        {% endif %}
+    </div>
+    {% endif %}
+</section>
+{% endblock %}

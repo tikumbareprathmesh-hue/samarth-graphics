@@ -1,0 +1,162 @@
+{% extends "admin/base_admin.html" %}
+
+{% block title %}Dashboard{% endblock %}
+{% block topbar_title %}Studio Dashboard{% endblock %}
+
+{% block content %}
+<header class="studio-page-head">
+    <div>
+        <p class="studio-eyebrow">SAMARTH GRAPHICS</p>
+        <h2>Good to see you, {{ current_admin.full_name.split(' ')[0] }}</h2>
+        <p class="adm-page-subtitle">A clear view of your creative work and customer enquiries.</p>
+    </div>
+    <div class="studio-page-actions">
+        {% if current_admin.has_permission('portfolio.manage') %}
+        <a href="{{ url_for('admin.portfolio_create') }}" class="adm-btn adm-btn-primary">Add New Post</a>
+        {% endif %}
+        {% if current_admin.has_permission('portfolio.view') %}
+        <a href="{{ url_for('admin.portfolio_list') }}" class="adm-btn adm-btn-outline">View All Posts</a>
+        {% endif %}
+    </div>
+</header>
+
+{% if summary.can_posts %}
+<section class="studio-stat-grid" aria-label="Content summary">
+    <a class="studio-stat-card" href="{{ url_for('admin.portfolio_list') }}">
+        <span class="studio-stat-label">Total Posts</span>
+        <strong>{{ summary.total_posts }}</strong>
+        <span>All creative work</span>
+    </a>
+    <a class="studio-stat-card" href="{{ url_for('admin.portfolio_list', status='published') }}">
+        <span class="studio-stat-label">Published Posts</span>
+        <strong>{{ summary.published_projects }}</strong>
+        <span>Visible in your portfolio</span>
+    </a>
+    <a class="studio-stat-card" href="{{ url_for('admin.portfolio_list', status='draft') }}">
+        <span class="studio-stat-label">Draft Posts</span>
+        <strong>{{ summary.draft_posts }}</strong>
+        <span>Only visible to your team</span>
+    </a>
+    <article class="studio-stat-card">
+        <span class="studio-stat-label">Total Likes</span>
+        <strong>{{ summary.total_likes }}</strong>
+        <span>From your visitors</span>
+    </article>
+    <a class="studio-stat-card" href="{{ url_for('admin.portfolio_list', domain='banner') }}">
+        <span class="studio-stat-label">Banner Designs</span>
+        <strong>{{ summary.banner_designs }}</strong>
+        <span>Creative banner work</span>
+    </a>
+    <a class="studio-stat-card" href="{{ url_for('admin.portfolio_list', media='video') }}">
+        <span class="studio-stat-label">Videos</span>
+        <strong>{{ summary.total_videos }}</strong>
+        <span>Uploaded or embedded videos</span>
+    </a>
+</section>
+
+<div class="studio-dashboard-columns">
+    <section class="studio-panel studio-post-panel">
+        <div class="studio-panel-head">
+            <div>
+                <h3>Recent Posts</h3>
+                <p>Your latest creative uploads</p>
+            </div>
+            <a href="{{ url_for('admin.portfolio_list') }}" class="studio-text-link">See all</a>
+        </div>
+        {% if recent_posts %}
+        <div class="studio-post-list">
+            {% for row in recent_posts %}
+            <article class="studio-post-row">
+                {% if row.thumb_url %}
+                <img src="{{ row.thumb_url }}" alt="" loading="lazy">
+                {% else %}
+                <span class="studio-post-placeholder" aria-hidden="true">Media</span>
+                {% endif %}
+                <div class="studio-post-copy">
+                    <strong>{{ row.title }}</strong>
+                    <span>{{ row.project.category.name_en if row.project.category else 'Uncategorized' }} · {{ (row.project.published_at or row.project.created_at).strftime('%d %b %Y') }}</span>
+                </div>
+                <span class="studio-status {{ 'is-published' if row.project.is_published else 'is-draft' }}">{{ 'Published' if row.project.is_published else 'Draft' }}</span>
+                <a class="adm-btn adm-btn-outline adm-btn-sm" href="{{ url_for('admin.portfolio_edit', project_id=row.project.id) }}">Edit</a>
+            </article>
+            {% endfor %}
+        </div>
+        {% else %}
+        <div class="studio-empty">
+            <strong>Your gallery starts here</strong>
+            <p>Add your first banner, photo or video to share your work.</p>
+            {% if current_admin.has_permission('portfolio.manage') %}
+            <a href="{{ url_for('admin.portfolio_create') }}" class="adm-btn adm-btn-primary adm-btn-sm">Create your first post</a>
+            {% endif %}
+        </div>
+        {% endif %}
+    </section>
+
+    <section class="studio-panel">
+        <div class="studio-panel-head">
+            <div>
+                <h3>Most Liked</h3>
+                <p>Published work visitors love</p>
+            </div>
+        </div>
+        {% if popular_posts %}
+        <div class="studio-popular-list">
+            {% for row in popular_posts %}
+            <a class="studio-popular-row" href="{{ url_for('portfolio.detail', lang_code='en', slug=row.project.slug) }}" target="_blank" rel="noopener noreferrer">
+                {% if row.thumb_url %}<img src="{{ row.thumb_url }}" alt="" loading="lazy">{% else %}<span class="studio-post-placeholder" aria-hidden="true">Media</span>{% endif %}
+                <span class="studio-post-copy"><strong>{{ row.title }}</strong><span>{{ row.project.category.name_en if row.project.category else 'Uncategorized' }}</span></span>
+                <strong class="studio-like-count">{{ row.likes }} likes</strong>
+            </a>
+            {% endfor %}
+        </div>
+        {% else %}
+        <div class="studio-empty studio-empty-compact">
+            <strong>No likes yet</strong>
+            <p>Publish posts to start getting feedback from visitors.</p>
+        </div>
+        {% endif %}
+
+        <div class="studio-quick-actions">
+            <h4>Quick actions</h4>
+            {% if current_admin.has_permission('portfolio.manage') %}
+            <a href="{{ url_for('admin.portfolio_create') }}">Upload a banner, photo or video</a>
+            {% endif %}
+            <a href="{{ url_for('admin.portfolio_categories_list') }}">Manage post categories</a>
+        </div>
+    </section>
+</div>
+{% else %}
+<section class="studio-panel studio-empty">
+    <strong>Content management is not available for your account.</strong>
+    <p>Ask an administrator for portfolio viewing permission.</p>
+</section>
+{% endif %}
+
+<section class="studio-panel studio-enquiries-panel">
+    <div class="studio-panel-head">
+        <div>
+            <h3>Recent Enquiries</h3>
+            <p>Keep customer conversations moving</p>
+        </div>
+        {% if summary.can_enquiries %}
+        <a href="{{ url_for('admin.enquiries_list') }}" class="studio-text-link">View enquiries</a>
+        {% endif %}
+    </div>
+    {% if not summary.can_enquiries %}
+    <div class="studio-empty studio-empty-compact"><p>Your account does not have permission to view enquiries.</p></div>
+    {% elif recent_enquiries %}
+    <div class="studio-enquiry-list">
+        {% for enquiry in recent_enquiries %}
+        <a href="{{ url_for('admin.enquiry_detail', enquiry_id=enquiry.id) }}" class="studio-enquiry-row">
+            <span class="studio-enquiry-ref">{{ enquiry.reference_number }}</span>
+            <span class="studio-enquiry-subject">{{ enquiry.subject }}</span>
+            <span class="studio-status is-draft">{{ enquiry.status }}</span>
+            <time datetime="{{ enquiry.created_at.isoformat() }}">{{ enquiry.created_at.strftime('%d %b %Y') }}</time>
+        </a>
+        {% endfor %}
+    </div>
+    {% else %}
+    <div class="studio-empty studio-empty-compact"><p>No enquiries have arrived yet.</p></div>
+    {% endif %}
+</section>
+{% endblock %}

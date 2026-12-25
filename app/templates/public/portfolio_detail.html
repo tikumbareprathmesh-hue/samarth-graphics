@@ -1,0 +1,208 @@
+{% extends "base.html" %}
+{% from "components/macros.html" import breadcrumbs, lightbox_modal, section_heading, video_fallback, video_player %}
+
+{% block title %}{{ project.seo_title }} — {{ site_brand_name }}{% endblock %}
+{% block meta_description %}{{ project.seo_description }}{% endblock %}
+{% block og_image_meta %}
+{% if project.cover_media and project.cover_media.url %}
+<meta property="og:image" content="{{ request.url_root.rstrip('/') + project.cover_media.url }}">
+<meta name="twitter:card" content="summary_large_image">
+{% else %}
+{{ super() }}
+{% endif %}
+{% endblock %}
+
+{% block breadcrumbs %}
+{{ breadcrumbs([
+    {'label': t('nav.home'), 'href': url_for('main.index', lang_code=current_lang)},
+    {'label': t('nav.portfolio'), 'href': url_for('portfolio.index', lang_code=current_lang)},
+    {'label': project.title}
+], t('nav.breadcrumb_label')) }}
+{% endblock %}
+
+{% block content %}
+<section class="section">
+    <div class="container stack-lg">
+        <div class="grid-editorial">
+            <div class="stack-md">
+                {{ section_heading(
+                    title=project.title,
+                    eyebrow=project.category_name,
+                    display=true
+                ) }}
+                <div class="cluster">
+                    <span class="tag-badge">{{ t('portfolio.category_label') }}: {{ project.category_name }}</span>
+                    {% if project.dimensions_label %}
+                    <span class="tag-badge">{{ project.dimensions_label }}</span>
+                    {% endif %}
+                    {% if project.event_name %}
+                    <span class="tag-badge">{{ project.event_name }}{% if project.event_location %} &bull; {{ project.event_location }}{% endif %}</span>
+                    {% endif %}
+                    {% for tag in project.tags %}
+                    <span class="tag-badge">{{ tag }}</span>
+                    {% endfor %}
+                    {% if project.completion_date %}
+                    <span class="tag-badge">{{ t('portfolio.completion_label') }}: {{ project.completion_date.strftime('%Y-%m-%d') }}</span>
+                    {% endif %}
+                </div>
+                <div class="prose">
+                    {% if project.short_description and project.short_description != project.description %}
+                    <div class="prose-section">
+                        <p><strong>{{ project.short_description }}</strong></p>
+                    </div>
+                    {% endif %}
+                    {% if project.description %}
+                    <div class="prose-section">
+                        <p>{{ project.description }}</p>
+                    </div>
+                    {% endif %}
+                </div>
+                <div class="cluster">
+                    <button type="button"
+                            class="post-like-button"
+                            data-post-like
+                            data-state-url="{{ url_for('portfolio.like_state', project_id=project.id) }}"
+                            data-like-url="{{ url_for('portfolio.update_like', project_id=project.id) }}"
+                            data-csrf-token="{{ csrf_token() }}"
+                            aria-pressed="false"
+                            aria-label="{{ 'आवडले' if current_lang == 'mr' else 'Like this post' }}">
+                        <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20.8 4.6a5.5 5.5 0 0 0-7.8 0L12 5.7l-1.1-1.1a5.5 5.5 0 0 0-7.8 7.8l1.1 1.1L12 21l7.8-7.5 1.1-1.1a5.5 5.5 0 0 0-.1-7.8z"></path></svg>
+                        <span data-like-count aria-live="polite" aria-atomic="true">{{ project.likes_count }}</span>
+                        <span data-like-label>{{ 'आवडले' if current_lang == 'mr' else 'Liked' }}</span>
+                    </button>
+                    {% set proj_wa = service_whatsapp_url(project.title) %}
+                    {% if proj_wa %}
+                    <a href="{{ proj_wa }}" target="_blank" rel="noopener noreferrer" class="btn btn--primary">
+                        {{ t('actions.enquire_whatsapp') }}
+                    </a>
+                    {% endif %}
+                    <a href="{{ url_for('enquiries.quote', lang_code=current_lang) }}" class="btn {{ 'btn--secondary' if proj_wa else 'btn--primary' }}">
+                        {{ t('portfolio.request_similar') }}
+                    </a>
+                    <a href="{{ url_for('portfolio.index', lang_code=current_lang) }}" class="btn btn--outline">
+                        {{ t('actions.back_portfolio') }}
+                    </a>
+                </div>
+            </div>
+
+            {% if project.cover_media %}
+            <figure class="detail-media">
+                <img src="{{ project.cover_media.url }}"
+                     alt="{{ project.cover_media.alt or project.title }}"
+                     {% if project.cover_media.width %}width="{{ project.cover_media.width }}"{% endif %}
+                     {% if project.cover_media.height %}height="{{ project.cover_media.height }}"{% endif %}>
+            </figure>
+            {% endif %}
+        </div>
+
+        {% if project.video_url or project.external_embed_url or project.is_video_post %}
+        <div class="stack-md">
+            {{ section_heading(title=('व्हिडिओ झलक' if current_lang == 'mr' else 'Video Showcase')) }}
+            {% if project.video_url %}
+            <div class="detail-video-frame" data-video-player-box>
+                <video controls preload="metadata" playsinline class="detail-video-player" {% if project.video_poster_url %}poster="{{ project.video_poster_url }}"{% elif project.cover_media %}poster="{{ project.cover_media.url }}"{% endif %} aria-label="{{ project.title }}">
+                    <source src="{{ project.video_url }}"{% if project.video_mime_type %} type="{{ project.video_mime_type }}"{% endif %}>
+                </video>
+                <span class="video-circle-play video-circle-play--lg video-circle-play--overlay" data-video-play-overlay aria-hidden="true">
+                    <svg width="24" height="24" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><polygon points="7 4 21 12 7 20 7 4"/></svg>
+                </span>
+                {{ video_fallback(t('videos.unavailable_title'), t('videos.unavailable_body'), is_hidden=true) }}
+            </div>
+            {% endif %}
+            {% if project.external_embed_url %}
+            <div class="detail-video-frame detail-video-frame--embed">
+                <iframe class="detail-video-iframe"
+                        src="{{ project.external_embed_url }}"
+                        title="{{ project.title }}"
+                        loading="lazy"
+                        allow="accelerometer; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
+                        allowfullscreen></iframe>
+            </div>
+            {% elif not project.video_url %}
+            <div class="detail-video-frame" data-video-player-box>
+                {{ video_fallback(t('videos.unavailable_title'), t('videos.unavailable_body'), is_hidden=false) }}
+            </div>
+            {% endif %}
+        </div>
+        {% endif %}
+
+        {% if project.media_items %}
+        <div class="stack-md">
+            {{ section_heading(title=t('portfolio.gallery_heading')) }}
+            <div class="gallery-grid">
+                {% for media in project.media_items %}
+                <button type="button"
+                        class="gallery-thumb"
+                        data-lightbox-trigger
+                        data-full-src="{{ media.url }}"
+                        data-alt="{{ media.alt or project.title }}"
+                        aria-label="{{ media.alt or project.title }}">
+                    <img src="{{ media.url }}"
+                         alt="{{ media.alt or project.title }}"
+                         {% if media.width %}width="{{ media.width }}"{% endif %}
+                         {% if media.height %}height="{{ media.height }}"{% endif %}
+                         loading="lazy">
+                </button>
+                {% endfor %}
+            </div>
+        </div>
+        {% endif %}
+    </div>
+</section>
+
+{% if related_projects %}
+<section class="section section--bordered section--surface-white">
+    <div class="container stack-lg">
+        {{ section_heading(title=t('portfolio.related_heading')) }}
+        <div class="portfolio-grid">
+            {% for item in related_projects %}
+            <article class="project-card">
+                {% if item.video_url or item.external_embed_url or item.is_video_post %}
+                {{ video_player(
+                    video_url=item.video_url,
+                    video_mime_type=item.video_mime_type,
+                    external_embed_url=item.external_embed_url,
+                    title=item.title,
+                    poster_url=item.video_poster_url or (item.cover_media.url if item.cover_media else none),
+                    thumb_url=item.video_thumb_url or (item.cover_media.thumb_url if item.cover_media else none),
+                    watch_label=t('videos.watch_video'),
+                    unavailable_title=t('videos.unavailable_title'),
+                    unavailable_body=t('videos.unavailable_body')
+                ) }}
+                {% elif item.cover_media %}
+                <div class="project-card__media">
+                    <img class="project-card__img"
+                         src="{{ item.cover_media.url }}"
+                         alt="{{ item.cover_media.alt or item.title }}"
+                         loading="lazy">
+                </div>
+                {% else %}
+                <div class="project-card__placeholder">{{ t('portfolio.no_image_label') }}</div>
+                {% endif %}
+                <div class="project-card__body">
+                    <div class="service-item__meta">
+                        <span class="tag-badge">{{ item.category_name }}</span>
+                        {% if item.video_url or item.external_embed_url or item.is_video_post %}
+                        <span class="tag-badge tag-badge--gold">Video</span>
+                        {% endif %}
+                    </div>
+                    <h3 class="project-card__title">
+                        <a href="{{ url_for('portfolio.detail', lang_code=current_lang, slug=item.slug) }}">{{ item.title }}</a>
+                    </h3>
+                    <div class="service-item__footer">
+                        <a href="{{ url_for('portfolio.detail', lang_code=current_lang, slug=item.slug) }}" class="btn btn--outline btn--sm">
+                            {{ t('actions.view_details') }}
+                        </a>
+                    </div>
+                </div>
+            </article>
+            {% endfor %}
+        </div>
+    </div>
+</section>
+{% endif %}
+
+{% if project.media_items %}
+{{ lightbox_modal(t('portfolio.gallery_heading'), t('actions.close_lightbox'), t('actions.prev_image'), t('actions.next_image')) }}
+{% endif %}
+{% endblock %}

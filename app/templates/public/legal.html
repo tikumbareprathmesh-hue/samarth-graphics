@@ -1,0 +1,124 @@
+{% extends "base.html" %}
+{% from "components/macros.html" import breadcrumbs, section_heading %}
+
+{% block title %}{{ page_title }}{% endblock %}
+{% block meta_description %}{{ meta_description }}{% endblock %}
+{% block body_class %}{% if page_key in ('privacy', 'terms') %}legal-page{% endif %}{% endblock %}
+
+{% block breadcrumbs %}
+{{ breadcrumbs([
+    {'label': t('nav.home'), 'href': url_for('main.index', lang_code=current_lang)},
+    {'label': breadcrumb_label}
+], t('nav.breadcrumb_label')) }}
+{% endblock %}
+
+{% block content %}
+{% if page_key in ('privacy', 'terms') %}
+<section class="section legal-page-content">
+    <div class="container">
+        <header class="legal-intro">
+            <span class="eyebrow">{{ eyebrow }}</span>
+            <h1 class="legal-intro__title">{{ heading }}</h1>
+            <p class="legal-intro__lead">{{ lead }}</p>
+            <span class="legal-intro__divider" aria-hidden="true"></span>
+        </header>
+
+        <div class="legal-layout" data-legal-layout>
+            <details class="legal-toc" data-legal-toc open>
+                <summary class="legal-toc__summary" aria-controls="legal-toc-nav">
+                    <span>{{ toc_title }}</span>
+                    <span class="legal-toc__toggle" aria-hidden="true"></span>
+                </summary>
+                <nav id="legal-toc-nav" class="legal-toc__nav" aria-label="{{ toc_title }}">
+                    <h2>{{ toc_title }}</h2>
+                    <ol>
+                        {% for section in legal_sections if section.title %}
+                        <li>
+                            <a href="#{{ section.id }}" data-legal-toc-link="{{ section.id }}"
+                                {% if loop.first %}aria-current="location"{% endif %}>
+                                <span class="legal-toc__number">{{ section.number }}</span>
+                                <span>{{ section.title }}</span>
+                            </a>
+                        </li>
+                        {% endfor %}
+                    </ol>
+                </nav>
+            </details>
+
+            <div class="legal-document">
+                {% for section in legal_sections %}
+                <article class="legal-section" id="{{ section.id }}" tabindex="-1"
+                    {% if section.title %}aria-labelledby="{{ section.id }}-heading"{% endif %}>
+                    <span class="legal-section__number" aria-hidden="true">{{ section.number }}</span>
+                    <div class="legal-section__content">
+                        {% if section.title %}<h2 id="{{ section.id }}-heading" tabindex="-1">{{ section.title }}</h2>{% endif %}
+                        {% for para in section.paragraphs %}
+                        <p>{{ para }}</p>
+                        {% endfor %}
+                    </div>
+                </article>
+                {% endfor %}
+
+                {% if page_key == 'privacy' %}
+                <aside class="legal-info-panel" aria-labelledby="legal-summary-title">
+                    <span class="legal-info-panel__icon" aria-hidden="true">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6">
+                            <circle cx="12" cy="12" r="9"></circle>
+                            <path d="M12 11v5M12 8h.01"></path>
+                        </svg>
+                    </span>
+                    <div>
+                        <h2 id="legal-summary-title">{{ placeholder_title }}</h2>
+                        <p>{{ placeholder_body }}</p>
+                    </div>
+                </aside>
+                {% endif %}
+            </div>
+        </div>
+
+        {% if page_key == 'privacy' %}
+        <section class="privacy-contact" aria-labelledby="privacy-contact-title">
+            <h2 id="privacy-contact-title">{{ contact_title }}</h2>
+            <p>{{ contact_body }}</p>
+            <div class="privacy-contact__links">
+                <a class="privacy-contact__link" href="{{ url_for('main.contact', lang_code=current_lang) }}">{{ t('nav.contact') }}</a>
+                {% if business_settings and business_settings.whatsapp_url %}
+                <a class="privacy-contact__link" href="{{ business_settings.whatsapp_url }}"
+                    target="_blank" rel="noopener noreferrer">{{ t('actions.whatsapp_chat') }}</a>
+                {% endif %}
+            </div>
+        </section>
+        {% endif %}
+    </div>
+</section>
+{% else %}
+<section class="section">
+    <div class="container container--narrow stack-lg">
+        {{ section_heading(
+            title=heading,
+            eyebrow=t('footer.legal_heading'),
+            lead=lead,
+            display=true
+        ) }}
+
+        <div class="prose">
+            {% if cms_sections %}
+                {% for _key, section in cms_sections.items() %}
+                <article class="prose-section">
+                    {% if section.title %}<h2>{{ section.title }}</h2>{% endif %}
+                    {% for para in section.paragraphs %}
+                    <p>{{ para }}</p>
+                    {% endfor %}
+                </article>
+                {% endfor %}
+            {% else %}
+            <article class="editorial-frame stack-sm">
+                <h2>{{ placeholder_title }}</h2>
+                <p class="service-item__desc">{{ placeholder_body }}</p>
+            </article>
+            {% endif %}
+        </div>
+    </div>
+</section>
+{% endif %}
+{% endblock %}

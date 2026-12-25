@@ -1,0 +1,205 @@
+{% extends "admin/base_admin.html" %}
+
+{% block title %}Services Management{% endblock %}
+{% block topbar_title %}Services Catalog{% endblock %}
+
+{% block content %}
+<nav class="adm-breadcrumbs" aria-label="Breadcrumb">
+    <a href="{{ url_for('admin.dashboard') }}">Dashboard</a>
+    <span aria-hidden="true">/</span>
+    <span aria-current="page">Services</span>
+</nav>
+
+<div class="adm-page-head">
+    <div>
+        <h2>All Services</h2>
+        <p class="adm-page-subtitle">
+            Manage bilingual service offerings, cover artwork, indicative starting pricing, and visibility.
+        </p>
+    </div>
+    <div class="adm-head-actions">
+        <a href="{{ url_for('admin.service_categories_list') }}" class="adm-btn adm-btn-outline adm-btn-sm">
+            Categories
+        </a>
+        {% if can_manage %}
+        <a href="{{ url_for('admin.service_create') }}" class="adm-btn adm-btn-primary adm-btn-sm">
+            Add Service
+        </a>
+        {% endif %}
+    </div>
+</div>
+
+<form method="get" class="adm-toolbar" aria-label="Filter services">
+    <div class="adm-toolbar-field">
+        <label for="svc-q">Search</label>
+        <input id="svc-q" name="q" type="search" class="adm-input" value="{{ search_query }}" placeholder="Title, description, or slug">
+    </div>
+    <div class="adm-toolbar-field">
+        <label for="svc-cat">Category</label>
+        <select id="svc-cat" name="category" class="adm-select">
+            <option value="">All Categories</option>
+            {% for cat in categories %}
+            <option value="{{ cat.id }}" {% if selected_category == cat.id %}selected{% endif %}>{{ cat.name_en }}</option>
+            {% endfor %}
+        </select>
+    </div>
+    <div class="adm-toolbar-field">
+        <label for="svc-domain">Workflow Domain</label>
+        <select id="svc-domain" name="domain" class="adm-select">
+            <option value="all" {% if domain_filter == 'all' or not domain_filter %}selected{% endif %}>All Domains</option>
+            <option value="general" {% if domain_filter == 'general' %}selected{% endif %}>General</option>
+            <option value="banner" {% if domain_filter == 'banner' %}selected{% endif %}>Banner Design</option>
+            <option value="bailgada_video" {% if domain_filter == 'bailgada_video' %}selected{% endif %}>Bailgada Video</option>
+        </select>
+    </div>
+    <div class="adm-toolbar-field">
+        <label for="svc-status">Status</label>
+        <select id="svc-status" name="status" class="adm-select">
+            <option value="all" {% if status_filter == 'all' %}selected{% endif %}>All</option>
+            <option value="active" {% if status_filter == 'active' %}selected{% endif %}>Active</option>
+            <option value="inactive" {% if status_filter == 'inactive' %}selected{% endif %}>Inactive</option>
+        </select>
+    </div>
+    <div class="adm-toolbar-field">
+        <label for="svc-feat">Featured</label>
+        <select id="svc-feat" name="featured" class="adm-select">
+            <option value="all" {% if featured_filter == 'all' %}selected{% endif %}>All</option>
+            <option value="featured" {% if featured_filter == 'featured' %}selected{% endif %}>Featured Only</option>
+            <option value="standard" {% if featured_filter == 'standard' %}selected{% endif %}>Standard Only</option>
+        </select>
+    </div>
+    <div class="adm-toolbar-field">
+        <label for="svc-sort">Sort By</label>
+        <select id="svc-sort" name="sort" class="adm-select">
+            <option value="order" {% if sort_by == 'order' %}selected{% endif %}>Display Order</option>
+            <option value="updated" {% if sort_by == 'updated' %}selected{% endif %}>Recently Updated</option>
+            <option value="price" {% if sort_by == 'price' %}selected{% endif %}>Starting Price</option>
+        </select>
+    </div>
+    <div class="adm-toolbar-actions">
+        <button type="submit" class="adm-btn adm-btn-dark adm-btn-sm">Filter</button>
+        {% if search_query or selected_category or status_filter != 'all' or featured_filter != 'all' or (domain_filter and domain_filter != 'all') or sort_by != 'order' %}
+        <a href="{{ url_for('admin.services_list') }}" class="adm-btn adm-btn-outline adm-btn-sm">Reset</a>
+        {% endif %}
+    </div>
+</form>
+
+<section class="adm-panel">
+    {% if rows %}
+    <div class="adm-table-wrap">
+        <table class="adm-table">
+            <thead>
+                <tr>
+                    <th scope="col">Thumb</th>
+                    <th scope="col">Service Title</th>
+                    <th scope="col">Category</th>
+                    <th scope="col">Slug</th>
+                    <th scope="col">Starting Price</th>
+                    <th scope="col">Status</th>
+                    <th scope="col">Order</th>
+                    <th scope="col">Updated (UTC)</th>
+                    <th scope="col">Actions</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for row in rows %}
+                {% set svc = row.service %}
+                <tr>
+                    <td>
+                        <div class="adm-thumb-box">
+                            {% if row.thumb_url %}
+                            <img class="adm-thumb-img" src="{{ row.thumb_url }}" alt="{{ row.title_en }}">
+                            {% else %}
+                            <span class="adm-thumb-none">None</span>
+                            {% endif %}
+                        </div>
+                    </td>
+                    <td>
+                        <div class="adm-title-stack">
+                            <span class="adm-title-primary">{{ row.title_en }}</span>
+                            {% if row.title_mr %}
+                            <span class="adm-title-mr" lang="mr">{{ row.title_mr }}</span>
+                            {% else %}
+                            <span class="adm-badge adm-badge-muted">EN Only</span>
+                            {% endif %}
+                        </div>
+                    </td>
+                    <td>
+                        <div>{{ svc.category.name_en if svc.category else '-' }}</div>
+                        <span class="adm-badge adm-badge-muted">{{ svc.service_domain or 'general' }}</span>
+                    </td>
+                    <td class="adm-mono">{{ svc.slug }}</td>
+                    <td class="adm-mono">
+                        {% if svc.starting_price is not none %}
+                        &#8377;{{ svc.starting_price }}
+                        {% else %}
+                        &mdash;
+                        {% endif %}
+                    </td>
+                    <td>
+                        <div class="adm-stack-sm">
+                            {% if svc.is_active %}
+                            <span class="adm-badge adm-badge-success">Active</span>
+                            {% else %}
+                            <span class="adm-badge adm-badge-muted">Inactive</span>
+                            {% endif %}
+                            {% if svc.is_featured %}
+                            <span class="adm-badge adm-badge-gold">Featured</span>
+                            {% endif %}
+                        </div>
+                    </td>
+                    <td class="adm-mono">{{ svc.display_order }}</td>
+                    <td class="adm-mono">{{ svc.updated_at.strftime('%Y-%m-%d') if svc.updated_at else '-' }}</td>
+                    <td>
+                        <div class="adm-table-actions">
+                            {% if svc.is_active and svc.category and svc.category.is_active %}
+                            <a href="{{ url_for('services.detail', lang_code='en', slug=svc.slug) }}" target="_blank" rel="noopener noreferrer" class="adm-btn adm-btn-outline adm-btn-sm">View</a>
+                            {% endif %}
+                            {% if can_manage %}
+                            <a href="{{ url_for('admin.service_edit', service_id=svc.id) }}" class="adm-btn adm-btn-outline adm-btn-sm">Edit</a>
+                            <form method="post" action="{{ url_for('admin.service_toggle', service_id=svc.id) }}">
+                                {{ action_form.hidden_tag() }}
+                                <button type="submit" class="adm-btn adm-btn-outline adm-btn-sm">
+                                    {{ 'Deactivate' if svc.is_active else 'Activate' }}
+                                </button>
+                            </form>
+                            <form
+                                method="post"
+                                action="{{ url_for('admin.service_delete', service_id=svc.id) }}"
+                                data-confirm="Archive service '{{ row.title_en }}'? {% if row.impact.enquiries_count %}Warning: referenced by {{ row.impact.enquiries_count }} enquiry(s). Historical records will be preserved.{% endif %}"
+                            >
+                                {{ action_form.hidden_tag() }}
+                                <button type="submit" class="adm-btn adm-btn-danger adm-btn-sm">Archive</button>
+                            </form>
+                            {% endif %}
+                        </div>
+                    </td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+
+    {% if pagination.pages > 1 %}
+    <div class="adm-pagination">
+        <span>Showing page {{ pagination.page }} of {{ pagination.pages }} ({{ pagination.total }} services)</span>
+        <div class="adm-head-actions">
+            {% if pagination.has_prev %}
+            <a href="{{ url_for('admin.services_list', q=search_query or none, category=selected_category or none, domain=domain_filter if domain_filter != 'all' else none, status=status_filter, featured=featured_filter, sort=sort_by, page=pagination.prev_page) }}" class="adm-btn adm-btn-outline adm-btn-sm">Previous</a>
+            {% endif %}
+            {% if pagination.has_next %}
+            <a href="{{ url_for('admin.services_list', q=search_query or none, category=selected_category or none, domain=domain_filter if domain_filter != 'all' else none, status=status_filter, featured=featured_filter, sort=sort_by, page=pagination.next_page) }}" class="adm-btn adm-btn-outline adm-btn-sm">Next</a>
+            {% endif %}
+        </div>
+    </div>
+    {% endif %}
+    {% else %}
+    <div class="adm-empty-state">
+        No services match the active filter.
+        {% if can_manage %}
+        <a href="{{ url_for('admin.service_create') }}">Add your first service</a>.
+        {% endif %}
+    </div>
+    {% endif %}
+</section>
+{% endblock %}

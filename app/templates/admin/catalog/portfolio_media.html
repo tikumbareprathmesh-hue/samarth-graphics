@@ -1,0 +1,184 @@
+{% extends "admin/base_admin.html" %}
+
+{% block title %}Project Media Gallery — {{ project_title }}{% endblock %}
+{% block topbar_title %}Portfolio Media Gallery{% endblock %}
+
+{% block content %}
+<nav class="adm-breadcrumbs" aria-label="Breadcrumb">
+    <a href="{{ url_for('admin.dashboard') }}">Dashboard</a>
+    <span aria-hidden="true">/</span>
+    <a href="{{ url_for('admin.portfolio_list') }}">Portfolio</a>
+    <span aria-hidden="true">/</span>
+    <a href="{{ url_for('admin.portfolio_edit', project_id=project.id) }}">{{ project_title }}</a>
+    <span aria-hidden="true">/</span>
+    <span aria-current="page">Media Gallery</span>
+</nav>
+
+<div class="adm-page-head">
+    <div>
+        <h2>{{ project_title }}</h2>
+        <p class="adm-page-subtitle">
+            Upload verified raster artwork, select the project cover image, configure bilingual alt text, and manage display ordering.
+        </p>
+    </div>
+    <div class="adm-head-actions">
+        {% if project.is_published and project.category and project.category.is_active %}
+        <a href="{{ url_for('portfolio.detail', lang_code='en', slug=project.slug) }}" target="_blank" rel="noopener noreferrer" class="adm-btn adm-btn-outline adm-btn-sm">
+            Preview Public Page
+        </a>
+        {% endif %}
+        <a href="{{ url_for('admin.portfolio_edit', project_id=project.id) }}" class="adm-btn adm-btn-outline adm-btn-sm">Edit Details</a>
+        <a href="{{ url_for('admin.portfolio_list') }}" class="adm-btn adm-btn-dark adm-btn-sm">All Projects</a>
+    </div>
+</div>
+
+{% if can_manage %}
+<section class="adm-panel adm-panel-spaced" aria-labelledby="upload-gallery-heading">
+    <div class="adm-panel-head">
+        <h3 class="adm-panel-title" id="upload-gallery-heading">Upload Gallery Images</h3>
+        <span class="adm-panel-meta">JPEG, PNG, WebP only &bull; EXIF auto-stripped</span>
+    </div>
+
+    <form method="post" action="{{ url_for('admin.portfolio_media_upload', project_id=project.id) }}" enctype="multipart/form-data" novalidate>
+        {{ upload_form.hidden_tag() }}
+        <div class="adm-form-grid-3">
+            <div class="adm-field">
+                <label class="adm-label" for="{{ upload_form.images.id }}">{{ upload_form.images.label.text }}</label>
+                {{ upload_form.images(class="adm-input", multiple=true, accept=".jpg,.jpeg,.png,.webp,image/jpeg,image/png,image/webp", required=true) }}
+            </div>
+
+            <div class="adm-field">
+                <label class="adm-label" for="{{ upload_form.alt_text_en.id }}">{{ upload_form.alt_text_en.label.text }}</label>
+                {{ upload_form.alt_text_en(class="adm-input", placeholder="Optional accessible description") }}
+            </div>
+
+            <div class="adm-field">
+                <label class="adm-label" for="{{ upload_form.alt_text_mr.id }}">{{ upload_form.alt_text_mr.label.text }}</label>
+                {{ upload_form.alt_text_mr(class="adm-input", lang="mr", placeholder="मराठी पर्यायी मजकूर") }}
+            </div>
+        </div>
+
+        <div class="adm-pagination">
+            <label class="adm-check" for="{{ upload_form.make_first_cover.id }}">
+                {{ upload_form.make_first_cover() }}
+                <span>{{ upload_form.make_first_cover.label.text }}</span>
+            </label>
+            <button type="submit" class="adm-btn adm-btn-primary">Upload Images</button>
+        </div>
+    </form>
+</section>
+{% endif %}
+
+<section class="adm-panel" aria-labelledby="gallery-items-heading">
+    <div class="adm-panel-head">
+        <h3 class="adm-panel-title" id="gallery-items-heading">Current Project Gallery ({{ gallery_rows | length }})</h3>
+        <span class="adm-panel-meta">
+            {% if can_manage %}Drag cards to reorder or use Move Up / Move Down buttons{% endif %}
+        </span>
+    </div>
+
+    <div class="adm-alert adm-alert-success" data-reorder-status role="status" aria-live="polite" hidden></div>
+
+    {% if gallery_rows %}
+    <div
+        class="adm-gallery-grid"
+        {% if can_manage %}
+        data-gallery-list
+        data-reorder-url="{{ url_for('admin.portfolio_media_reorder', project_id=project.id) }}"
+        {% endif %}
+    >
+        {% for row in gallery_rows %}
+        {% set media = row.media %}
+        {% set item_form = row.form %}
+        <article
+            class="adm-gallery-card"
+            data-media-id="{{ media.id }}"
+            {% if can_manage %}draggable="true"{% endif %}
+        >
+            <div class="adm-gallery-card-head">
+                <span class="adm-gallery-handle">
+                    #{{ loop.index }}
+                    {% if media.width and media.height %}
+                    &middot; <span class="adm-mono">{{ media.width }}&times;{{ media.height }}</span>
+                    {% endif %}
+                </span>
+                {% if media.is_cover %}
+                <span class="adm-badge adm-badge-gold">Cover Image</span>
+                {% else %}
+                <span class="adm-badge adm-badge-muted">Gallery Item</span>
+                {% endif %}
+            </div>
+
+            {% if row.url %}
+            <figure class="adm-gallery-figure">
+                <img src="{{ row.thumb_url or row.url }}" alt="{{ media.alt_text_en or project_title }}">
+            </figure>
+            {% else %}
+            <div class="adm-empty-state">Image file unavailable on storage</div>
+            {% endif %}
+
+            <div class="adm-gallery-body">
+                {% if can_manage %}
+                <div class="adm-gallery-controls">
+                    {% if not media.is_cover %}
+                    <form method="post" action="{{ url_for('admin.portfolio_media_set_cover', project_id=project.id, media_id=media.id) }}">
+                        {{ action_form.hidden_tag() }}
+                        <button type="submit" class="adm-btn adm-btn-outline adm-btn-sm">Set Cover</button>
+                    </form>
+                    {% endif %}
+
+                    <form method="post" action="{{ url_for('admin.portfolio_media_move', project_id=project.id, media_id=media.id) }}">
+                        {{ action_form.hidden_tag() }}
+                        <input type="hidden" name="direction" value="up">
+                        <button type="submit" class="adm-btn adm-btn-outline adm-btn-sm" aria-label="Move image #{{ loop.index }} earlier" {% if loop.first %}disabled{% endif %}>Move Earlier</button>
+                    </form>
+
+                    <form method="post" action="{{ url_for('admin.portfolio_media_move', project_id=project.id, media_id=media.id) }}">
+                        {{ action_form.hidden_tag() }}
+                        <input type="hidden" name="direction" value="down">
+                        <button type="submit" class="adm-btn adm-btn-outline adm-btn-sm" aria-label="Move image #{{ loop.index }} later" {% if loop.last %}disabled{% endif %}>Move Later</button>
+                    </form>
+
+                    <form
+                        method="post"
+                        action="{{ url_for('admin.portfolio_media_delete', project_id=project.id, media_id=media.id) }}"
+                        data-confirm="Permanently delete this gallery image from '{{ project_title }}'?"
+                    >
+                        {{ action_form.hidden_tag() }}
+                        <button type="submit" class="adm-btn adm-btn-danger adm-btn-sm">Delete</button>
+                    </form>
+                </div>
+
+                <form method="post" action="{{ url_for('admin.portfolio_media_update', project_id=project.id, media_id=media.id) }}" enctype="multipart/form-data">
+                    {{ item_form.hidden_tag() }}
+                    <div class="adm-field">
+                        <label class="adm-label" for="alt-en-{{ media.id }}">Alt Text (EN)</label>
+                        {{ item_form.alt_text_en(id="alt-en-" ~ media.id, class="adm-input") }}
+                    </div>
+                    <div class="adm-field">
+                        <label class="adm-label" for="alt-mr-{{ media.id }}">Alt Text (MR)</label>
+                        {{ item_form.alt_text_mr(id="alt-mr-" ~ media.id, class="adm-input", lang="mr") }}
+                    </div>
+                    <div class="adm-field">
+                        <label class="adm-label" for="rep-img-{{ media.id }}">Replace File (Optional)</label>
+                        {{ item_form.replacement_image(id="rep-img-" ~ media.id, class="adm-input", accept=".jpg,.jpeg,.png,.webp,image/jpeg,image/png,image/webp") }}
+                    </div>
+                    <input type="hidden" name="display_order" value="{{ media.display_order }}">
+                    {% if media.is_cover %}
+                    <input type="hidden" name="is_cover" value="y">
+                    {% endif %}
+                    <button type="submit" class="adm-btn adm-btn-dark adm-btn-sm adm-btn-block">Save Metadata / Replacement</button>
+                </form>
+                {% else %}
+                <p class="adm-help">EN Alt: {{ media.alt_text_en or '—' }}</p>
+                <p class="adm-help" lang="mr">MR Alt: {{ media.alt_text_mr or '—' }}</p>
+                {% endif %}
+            </div>
+        </article>
+        {% endfor %}
+    </div>
+    {% else %}
+    <div class="adm-empty-state">No images uploaded for this project yet. Use the form above to upload project photography.</div>
+    {% endif %}
+</section>
+{% endblock %}

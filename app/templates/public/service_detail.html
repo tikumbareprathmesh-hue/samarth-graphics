@@ -1,0 +1,107 @@
+{% extends "base.html" %}
+{% from "components/macros.html" import breadcrumbs, section_heading %}
+
+{% block title %}{{ service.seo_title }} — {{ site_brand_name }}{% endblock %}
+{% block meta_description %}{{ service.seo_description }}{% endblock %}
+{% block og_image_meta %}
+{% if service.image_url %}
+<meta property="og:image" content="{{ request.url_root.rstrip('/') + service.image_url }}">
+<meta name="twitter:card" content="summary_large_image">
+{% else %}
+{{ super() }}
+{% endif %}
+{% endblock %}
+
+{% block breadcrumbs %}
+{{ breadcrumbs([
+    {'label': t('nav.home'), 'href': url_for('main.index', lang_code=current_lang)},
+    {'label': t('nav.services'), 'href': url_for('services.index', lang_code=current_lang)},
+    {'label': service.title}
+], t('nav.breadcrumb_label')) }}
+{% endblock %}
+
+{% block content %}
+<section class="section">
+    <div class="container stack-lg">
+        <div class="grid-editorial">
+            <div class="stack-md">
+                {{ section_heading(
+                    title=service.title,
+                    eyebrow=service.category_name,
+                    display=true
+                ) }}
+                <div class="cluster">
+                    {% if service.service_domain and service.service_domain != 'general' %}
+                    <span class="tag-badge tag-badge--gold">{{ t('orders.type_' + service.service_domain) }}</span>
+                    {% endif %}
+                    {% if service.pricing_mode %}
+                    <span class="tag-badge">{{ t('orders.pricing_' + service.pricing_mode) }}</span>
+                    {% endif %}
+                    {% if service.estimated_turnaround %}
+                    <span class="tag-badge">{{ service.estimated_turnaround }}</span>
+                    {% endif %}
+                </div>
+                {% if service.starting_price is not none %}
+                <p class="price-note">{{ t('services.starting_from', amount=service.starting_price) }}</p>
+                {% endif %}
+                <div class="prose">
+                    {% if service.short_description and service.short_description != service.description %}
+                    <div class="prose-section">
+                        <p><strong>{{ service.short_description }}</strong></p>
+                    </div>
+                    {% endif %}
+                    <div class="prose-section">
+                        <p>{{ service.description }}</p>
+                    </div>
+                </div>
+                <div class="cluster">
+                    {% set svc_wa = service_whatsapp_url(service.title) %}
+                    {% if svc_wa %}
+                    <a href="{{ svc_wa }}" target="_blank" rel="noopener noreferrer" class="btn btn--primary">
+                        {{ t('actions.enquire_whatsapp') }}
+                    </a>
+                    {% endif %}
+                    <a href="{{ url_for('enquiries.quote', lang_code=current_lang, service=service.slug) }}" class="btn {{ 'btn--secondary' if svc_wa else 'btn--primary' }}">
+                        {{ t('actions.send_enquiry') }}
+                    </a>
+                    <a href="{{ url_for('services.index', lang_code=current_lang) }}" class="btn btn--outline">
+                        {{ t('actions.back_services') }}
+                    </a>
+                </div>
+            </div>
+
+            {% if service.image_url %}
+            <figure class="detail-media">
+                <img src="{{ service.image_url }}" alt="{{ service.image_alt or service.title }}">
+            </figure>
+            {% endif %}
+        </div>
+    </div>
+</section>
+
+{% if related_services %}
+<section class="section section--bordered section--surface-white">
+    <div class="container stack-lg">
+        {{ section_heading(title=t('services.related_heading')) }}
+        <div class="service-grid">
+            {% for item in related_services %}
+            <article class="service-item">
+                {% if item.image_url %}
+                <div class="service-item__media">
+                    <img class="service-item__img" src="{{ item.thumb_url or item.image_url }}" alt="{{ item.image_alt or item.title }}" loading="lazy">
+                </div>
+                {% endif %}
+                <div class="service-item__body">
+                    <span class="tag-badge">{{ item.category_name }}</span>
+                    <h3 class="service-item__title">
+                        <a href="{{ url_for('services.detail', lang_code=current_lang, slug=item.slug) }}">{{ item.title }}</a>
+                    </h3>
+                    <p class="service-item__desc">{{ item.short_description | truncate(140) }}</p>
+                </div>
+            </article>
+            {% endfor %}
+        </div>
+    </div>
+</section>
+{% endif %}
+{% endblock %}

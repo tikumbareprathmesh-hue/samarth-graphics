@@ -1,0 +1,47 @@
+{% extends "base.html" %}
+{% from "components/macros.html" import breadcrumbs, empty_state, section_heading %}
+
+{% block title %}{{ t('confirm.page_title') }}{% endblock %}
+
+{% block breadcrumbs %}
+{{ breadcrumbs([
+    {'label': t('nav.home'), 'href': url_for('main.index', lang_code=current_lang)},
+    {'label': t('confirm.eyebrow')}
+], t('nav.breadcrumb_label')) }}
+{% endblock %}
+
+{% block content %}
+<section class="section">
+    <div class="container container--narrow stack-lg">
+        {% if reference_number %}
+        {{ section_heading(
+            title=t('confirm.quote_heading') if kind == 'quote' else t('confirm.contact_heading'),
+            eyebrow=t('confirm.eyebrow'),
+            lead=t('confirm.body'),
+            display=true
+        ) }}
+
+        <div class="reference-box">
+            <span class="form-hint">{{ t('confirm.reference_label') }}</span>
+            <p class="reference-box__code">{{ reference_number }}</p>
+        </div>
+
+        <div class="cluster">
+            <a href="{{ url_for('main.index', lang_code=current_lang) }}" class="btn btn--primary">
+                {{ t('actions.back_home') }}
+            </a>
+            <a href="{{ url_for('services.index', lang_code=current_lang) }}" class="btn btn--outline">
+                {{ t('actions.explore_services') }}
+            </a>
+        </div>
+        {% else %}
+        {{ empty_state(
+            title=t('confirm.missing_title'),
+            body=t('confirm.missing_body'),
+            cta_label=t('actions.request_quote'),
+            cta_href=url_for('enquiries.quote', lang_code=current_lang)
+        ) }}
+        {% endif %}
+    </div>
+</section>
+{% endblock %}

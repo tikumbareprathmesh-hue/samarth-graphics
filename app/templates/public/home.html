@@ -1,0 +1,647 @@
+{% extends "base.html" %}
+{% from "components/macros.html" import lightbox_modal %}
+
+{% set hero_cms = cms_sections.get('hero') %}
+{% set intro_cms = cms_sections.get('intro') %}
+{% set services_intro_cms = cms_sections.get('services_intro') %}
+{% set portfolio_intro_cms = cms_sections.get('portfolio_intro') %}
+{% set why_cms = cms_sections.get('why_choose_us') %}
+{% set cta_cms = cms_sections.get('cta') %}
+
+{% set services_to_show = services_list or featured_services %}
+{% set primary_wa_url = business_settings.whatsapp_url if business_settings and business_settings.whatsapp_url else
+'https://wa.me/918329298812' %}
+{% set primary_phone = business_settings.contact_phone if business_settings and business_settings.contact_phone else
+'+91 8329298812' %}
+{% set visual_projects = portfolio_projects | selectattr('cover_media') | list %}
+
+{% set svc_ns = namespace(banner=[], video=[], banner_img=none, banner_alt='', video_img=none, video_alt='') %}
+{% for svc in services_to_show %}
+{% if svc.service_domain == 'bailgada_video' %}
+{% set _ = svc_ns.video.append(svc) %}
+{% if not svc_ns.video_img and svc.image_url %}
+{% set svc_ns.video_img = svc.image_url %}
+{% set svc_ns.video_alt = svc.image_alt or svc.title %}
+{% endif %}
+{% else %}
+{% set _ = svc_ns.banner.append(svc) %}
+{% if not svc_ns.banner_img and svc.image_url %}
+{% set svc_ns.banner_img = svc.image_url %}
+{% set svc_ns.banner_alt = svc.image_alt or svc.title %}
+{% endif %}
+{% endif %}
+{% endfor %}
+
+{% for proj in visual_projects %}
+{% if proj.portfolio_domain != 'bailgada_video' and not svc_ns.banner_img %}
+{% set svc_ns.banner_img = proj.cover_media.url %}
+{% set svc_ns.banner_alt = proj.cover_media.alt or proj.title %}
+{% endif %}
+{% endfor %}
+
+{% for vproj in video_projects %}
+{% if vproj.cover_media and not svc_ns.video_img %}
+{% set svc_ns.video_img = vproj.cover_media.url %}
+{% set svc_ns.video_alt = vproj.cover_media.alt or vproj.title %}
+{% endif %}
+{% endfor %}
+
+{% set about_cards = namespace(items=[]) %}
+{% for proj in visual_projects[:3] %}
+{% set _ = about_cards.items.append({'url': proj.cover_media.thumb_url or proj.cover_media.url, 'alt':
+proj.cover_media.alt or proj.title, 'pos': 'center'}) %}
+{% endfor %}
+{% if about_cards.items | length < 1 %} {% set _=about_cards.items.append({'url': url_for('static',
+    filename='images/bail-hero.jpg' ), 'alt' : t('home.hero_image_alt'), 'pos' : '82% center' }) %} {% endif %} {% if
+    about_cards.items | length < 2 %} {% set _=about_cards.items.append({'url': url_for('static',
+    filename='images/bailgada.jpg' ), 'alt' : t('home.services_video_title'), 'pos' : 'center' }) %} {% endif %} {% if
+    about_cards.items | length < 3 %} {% set _=about_cards.items.append({'url': url_for('static',
+    filename='images/bail-hero.jpg' ), 'alt' : site_brand_name, 'pos' : '24% 35%' }) %} {% endif %} {% block title %}{{
+    t('home.page_title') }}{% endblock %} {% block meta_description %}{{ t('home.meta_description') }}{% endblock %} {%
+    block body_class %}site-home{% endblock %} {% block content %} {# 1. ASYMMETRIC EDITORIAL HERO SECTION #} <section
+    id="hero" class="home-hero">
+    <div class="home-hero__media" aria-hidden="false">
+        <img class="home-hero__photo"
+            src="{{ hero_cms.media_url if hero_cms and hero_cms.media_url else url_for('static', filename='images/bail-hero.jpg') }}"
+            alt="{{ hero_cms.media_alt if hero_cms and hero_cms.media_alt else t('home.hero_image_alt') }}" width="1846"
+            height="852" fetchpriority="high" decoding="async">
+    </div>
+
+    <div class="container home-hero__container">
+        <div class="home-hero__copy">
+            <span class="eyebrow eyebrow--hero">{{ hero_cms.eyebrow if hero_cms and hero_cms.eyebrow else
+                t('home.hero_eyebrow') }}</span>
+            {% set hero_headline = hero_cms.title if hero_cms and hero_cms.title else t('home.hero_title') %}
+            <h1 class="home-hero__display" lang="{{ current_lang }}">
+                {%- for line in hero_headline.splitlines() -%}
+                {{- line -}}{% if not loop.last %}<br>{% endif %}
+                {%- endfor -%}
+            </h1>
+            <p class="home-hero__subtitle-{{ 'en' if current_lang == 'en' else 'mr' }}" lang="{{ current_lang }}">
+                {{ hero_cms.body if hero_cms and hero_cms.body else t('home.hero_subtitle_en' if current_lang == 'en'
+                else 'home.hero_subtitle') }}
+            </p>
+            <div class="cluster home-hero__actions">
+                <a href="{% if visual_projects %}#portfolio{% else %}{{ url_for('portfolio.index', lang_code=current_lang) }}{% endif %}"
+                    class="btn btn--primary">
+                    <span>{{ hero_cms.primary_cta_label if hero_cms and hero_cms.primary_cta_label else
+                        t('actions.view_work') }}</span>
+                    <span aria-hidden="true">&rarr;</span>
+                </a>
+                <a href="{{ primary_wa_url }}" target="_blank" rel="noopener noreferrer" class="btn btn--ivory">
+                    <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+                        <path
+                            d="M20.5 3.5A11.8 11.8 0 0 0 12.1 0C5.6 0 .3 5.3.3 11.8c0 2.1.6 4.1 1.6 5.9L.2 24l6.5-1.7a11.8 11.8 0 0 0 5.4 1.3h.1c6.5 0 11.8-5.3 11.8-11.8 0-3.1-1.2-6.1-3.5-8.3ZM12.1 21.6c-1.7 0-3.4-.5-4.9-1.4l-.4-.2-3.8 1 1-3.7-.3-.4a9.7 9.7 0 1 1 8.4 4.7Zm5.3-7.3c-.3-.2-1.7-.8-2-.9-.3-.1-.5-.2-.7.2-.2.3-.7.9-.9 1.1-.2.2-.3.2-.7.1-.3-.2-1.2-.5-2.3-1.5-.9-.8-1.5-1.7-1.7-2-.2-.3 0-.5.1-.6l.5-.6.3-.5c.1-.2 0-.4 0-.5l-.9-2.1c-.2-.5-.5-.4-.7-.4H8c-.2 0-.5.1-.8.4-.3.3-1 1-1 2.4s1 2.7 1.1 2.9c.2.2 2 3.1 4.9 4.3.7.3 1.3.5 1.7.6.7.2 1.4.2 1.9.1.6-.1 1.7-.7 1.9-1.3.2-.6.2-1.2.2-1.3-.1-.1-.3-.2-.6-.4Z" />
+                    </svg>
+                    <span>{{ hero_cms.secondary_cta_label if hero_cms and hero_cms.secondary_cta_label else
+                        t('actions.whatsapp_hero') }}</span>
+                </a>
+            </div>
+        </div>
+    </div>
+
+    <svg class="home-hero__top-wave" viewBox="0 0 1440 84" preserveAspectRatio="none" aria-hidden="true">
+        <path d="M0,36 C340,-8 840,84 1440,28 L1440,0 L0,0 Z" fill="currentColor"></path>
+    </svg>
+
+    <svg class="home-hero__wave" viewBox="0 0 1440 84" preserveAspectRatio="none" aria-hidden="true">
+        <path d="M0,48 C340,92 840,0 1440,56 L1440,84 L0,84 Z" fill="currentColor"></path>
+    </svg>
+    </section>
+
+    {# 2. LAYERED CREATIVE STUDIO ABOUT SECTION #}
+    <section id="about" class="home-about">
+        <div class="container">
+            <div class="home-about__grid">
+                <div class="home-about__copy">
+                    <span class="eyebrow">{{ intro_cms.eyebrow if intro_cms and intro_cms.eyebrow else
+                        t('home.about_eyebrow') }}</span>
+                    <h2 class="home-about__title">{{ intro_cms.title if intro_cms and intro_cms.title else
+                        t('home.about_title') }}</h2>
+                    <p class="home-about__lead">
+                        {% if intro_cms and intro_cms.paragraphs %}
+                        {{ intro_cms.paragraphs | join(' ') }}
+                        {% else %}
+                        {{ t('home.about_default_body') }}
+                        {% endif %}
+                    </p>
+
+                    {% set has_owner_facts = business_settings and (business_settings.owner_name or
+                    business_settings.experience_years or business_settings.business_address or business_settings.city)
+                    %}
+                    {% if has_owner_facts %}
+                    <dl class="about-meta-line">
+                        {% if business_settings.owner_name %}
+                        <div class="about-meta-line__item">
+                            <dt>{{ t('home.about_owner_label') }}</dt>
+                            <dd>{{ business_settings.owner_name }}</dd>
+                        </div>
+                        {% endif %}
+                        {% if business_settings.experience_years %}
+                        <div class="about-meta-line__item">
+                            <dt>{{ t('home.about_experience_label') }}</dt>
+                            <dd>{{ business_settings.experience_years }}</dd>
+                        </div>
+                        {% endif %}
+                        {% if business_settings.business_address or business_settings.city %}
+                        <div class="about-meta-line__item">
+                            <dt>{{ t('home.about_location_label') }}</dt>
+                            <dd>{{ business_settings.business_address or business_settings.city }}</dd>
+                        </div>
+                        {% endif %}
+                    </dl>
+                    {% endif %}
+
+                    <div class="home-about__actions">
+                        <a href="{{ url_for('main.about', lang_code=current_lang) }}" class="btn btn--ivory">
+                            <span>{{ t('actions.about_more') }}</span>
+                            <span aria-hidden="true">&rarr;</span>
+                        </a>
+                    </div>
+                </div>
+
+                <div class="home-about__visual">
+                    <div class="about-collage">
+                        <div class="about-collage__ambient" aria-hidden="true">
+                            <img src="{{ url_for('static', filename='images/bail-hero.jpg') }}" alt="" loading="lazy">
+                        </div>
+
+                        {% if business_settings and business_settings.owner_photo_url %}
+                        <div class="about-collage__cards">
+                            <figure class="about-collage__card about-collage__card--1">
+                                <img src="{{ about_cards.items[0].url }}" alt="{{ about_cards.items[0].alt }}"
+                                    loading="lazy">
+                            </figure>
+                            <figure class="about-collage__card about-collage__card--2">
+                                <img src="{{ business_settings.owner_photo_url }}"
+                                    alt="{{ business_settings.owner_name or site_brand_name }}" loading="lazy">
+                            </figure>
+                        </div>
+                        {% elif intro_cms and intro_cms.media_url %}
+                        <div class="about-collage__cards">
+                            <figure class="about-collage__card about-collage__card--1">
+                                <img src="{{ about_cards.items[0].url }}" alt="{{ about_cards.items[0].alt }}"
+                                    loading="lazy">
+                            </figure>
+                            <figure class="about-collage__card about-collage__card--2">
+                                <img src="{{ intro_cms.media_url }}" alt="{{ intro_cms.media_alt or site_brand_name }}"
+                                    loading="lazy">
+                            </figure>
+                        </div>
+                        {% else %}
+                        <div class="about-collage__cards">
+                            {% for card in about_cards.items[:3] %}
+                            <figure class="about-collage__card about-collage__card--{{ loop.index }}">
+                                <img src="{{ card.url }}" alt="{{ card.alt }}" loading="lazy">
+                            </figure>
+                            {% endfor %}
+                        </div>
+                        {% endif %}
+
+                        <div class="about-collage__brand-panel">
+                            <img class="about-collage__wordmark"
+                                src="{{ url_for('static', filename='images/namesmrthw.png', v=2) }}"
+                                alt="{{ site_brand_name }}" loading="lazy">
+                            <span class="about-collage__disciplines">Design &bull; Print &bull; Video</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    {# 3. TWO PHOTOGRAPHIC CREATIVE SERVICE BANNERS #}
+    <section id="services" class="home-services">
+        <div class="container stack-lg">
+            <div class="section-heading">
+                <span class="eyebrow">{{ services_intro_cms.eyebrow if services_intro_cms and services_intro_cms.eyebrow
+                    else t('home.services_eyebrow') }}</span>
+                <h2 class="section-heading__title">{{ services_intro_cms.title if services_intro_cms and
+                    services_intro_cms.title else t('home.services_title') }}</h2>
+            </div>
+
+            <div class="service-banners">
+                {# SERVICE 01 — DIGITAL BANNER DESIGN #}
+                <article class="service-banner service-banner--design" aria-labelledby="service-cat-banner">
+                    <div class="service-banner__media">
+                        {% if svc_ns.banner_img %}
+                        <img class="service-banner__img service-spread__img" src="{{ svc_ns.banner_img }}"
+                            alt="{{ svc_ns.banner_alt or t('home.services_banner_title') }}" loading="lazy">
+                        {% else %}
+                        <div class="service-banner__artwork" aria-hidden="true">
+                            <div class="service-banner__artwork-glow"></div>
+                            <div class="service-banner__artwork-frames">
+                                <span class="service-banner__mini-frame service-banner__mini-frame--a"></span>
+                                <span class="service-banner__mini-frame service-banner__mini-frame--b"></span>
+                            </div>
+                            <img class="service-banner__artwork-logo"
+                                src="{{ url_for('static', filename='images/namesmrthw.png', v=2) }}" alt=""
+                                loading="lazy">
+                        </div>
+                        {% endif %}
+                        <div class="service-banner__scrim" aria-hidden="true"></div>
+                    </div>
+
+                    <span class="service-banner__num">{{ t('home.services_banner_num') }}</span>
+
+                    <div class="service-banner__body">
+                        <h3 id="service-cat-banner" class="service-banner__title">{{ t('home.services_banner_title') }}
+                        </h3>
+                        <p class="service-banner__desc">{{ t('home.services_banner_desc') }}</p>
+                        <a href="{{ url_for('services.index', lang_code=current_lang, domain='banner') }}"
+                            class="service-banner__cta">
+                            <span>{{ t('actions.learn_more') }}</span>
+                            <span aria-hidden="true">&rarr;</span>
+                        </a>
+                    </div>
+                </article>
+
+                {# SERVICE 02 — VIDEO CREATION & EDITING #}
+                <article class="service-banner" aria-labelledby="service-cat-video">
+                    <div class="service-banner__media">
+                        <img class="service-banner__img service-spread__img"
+                            src="{{ svc_ns.video_img if svc_ns.video_img else url_for('static', filename='images/bailgada.jpg') }}"
+                            alt="{{ svc_ns.video_alt or t('home.services_video_title') }}" loading="lazy">
+                        <div class="service-banner__scrim" aria-hidden="true"></div>
+                    </div>
+
+                    <span class="service-banner__num">{{ t('home.services_video_num') }}</span>
+
+                    <div class="service-banner__body">
+                        <h3 id="service-cat-video" class="service-banner__title">{{ t('home.services_video_title') }}
+                        </h3>
+                        <p class="service-banner__desc">{{ t('home.services_video_desc') }}</p>
+                        <a href="{{ url_for('portfolio.videos', lang_code=current_lang) }}" class="service-banner__cta">
+                            <span>{{ t('actions.learn_more') }}</span>
+                            <span aria-hidden="true">&rarr;</span>
+                        </a>
+                    </div>
+                </article>
+            </div>
+        </div>
+    </section>
+
+    {# 4. FEATURED PORTFOLIO (ASYMMETRICAL EDITORIAL GALLERY) #}
+    <section id="portfolio" class="home-portfolio">
+        <div class="container stack-lg">
+            <div class="section-bar">
+                <div class="section-heading">
+                    <span class="eyebrow">{{ portfolio_intro_cms.eyebrow if portfolio_intro_cms and
+                        portfolio_intro_cms.eyebrow else t('home.portfolio_eyebrow') }}</span>
+                    <h2 class="section-heading__title">{{ portfolio_intro_cms.title if portfolio_intro_cms and
+                        portfolio_intro_cms.title else t('home.portfolio_title') }}</h2>
+                </div>
+                <a href="{{ url_for('portfolio.index', lang_code=current_lang) }}" class="editorial-link">
+                    <span>{{ t('actions.view_all_projects') }}</span>
+                    <span aria-hidden="true">&rarr;</span>
+                </a>
+            </div>
+
+            {% set banner_projects = visual_projects | selectattr('portfolio_domain', 'equalto', 'banner') |
+            rejectattr('is_video_post') | list %}
+            {% if banner_projects %}
+            {% set shown_projects = banner_projects[:5] %}
+            <div class="portfolio-carousel" data-portfolio-carousel aria-roledescription="carousel"
+                aria-label="{{ portfolio_intro_cms.title if portfolio_intro_cms and portfolio_intro_cms.title else t('home.portfolio_title') }}">
+                <button type="button" class="portfolio-carousel__nav portfolio-carousel__nav--prev"
+                    data-carousel-prev aria-label="{{ t('actions.prev_image') }}" hidden>
+                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+                        stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                        <polyline points="15 18 9 12 15 6"></polyline>
+                    </svg>
+                </button>
+                <div class="portfolio-carousel__viewport" data-carousel-viewport>
+                    <div class="portfolio-editorial-strip portfolio-editorial-strip--n{{ shown_projects | length }}"
+                        data-portfolio-grid data-carousel-track>
+                        {% for project in shown_projects %}
+                        <article class="portfolio-strip-item portfolio-strip-item--{{ loop.index }}" data-portfolio-card
+                            data-category="{{ project.category_slug or 'other' }}">
+                            <button type="button" class="portfolio-strip-item__trigger" data-lightbox-trigger
+                                data-full-src="{{ project.cover_media.url }}"
+                                data-alt="{{ project.cover_media.alt or project.title }}"
+                                aria-label="{{ t('actions.preview_image') }}: {{ project.title }}">
+                                <img class="portfolio-strip-item__img"
+                                    src="{{ project.cover_media.thumb_url or project.cover_media.url }}"
+                                    alt="{{ project.cover_media.alt or project.title }}" {% if project.cover_media.width
+                                    %}width="{{ project.cover_media.width }}" {% endif %} {% if
+                                    project.cover_media.height %}height="{{ project.cover_media.height }}" {% endif %}
+                                    loading="lazy" draggable="false">
+                                <span class="portfolio-strip-item__overlay">
+                                    <span class="portfolio-strip-item__title">{{ project.title }}</span>
+                                    <span class="portfolio-strip-item__cat">{{ project.category_name }}</span>
+                                </span>
+                            </button>
+                        </article>
+                        {% endfor %}
+                    </div>
+                </div>
+                <button type="button" class="portfolio-carousel__nav portfolio-carousel__nav--next"
+                    data-carousel-next aria-label="{{ t('actions.next_image') }}" hidden>
+                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+                        stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                        <polyline points="9 18 15 12 9 6"></polyline>
+                    </svg>
+                </button>
+            </div>
+            {% else %}
+            <div class="editorial-strip-empty">
+                <div class="editorial-strip-empty__copy">
+                    <h3 class="editorial-strip-empty__title">{{ t('home.portfolio_empty_title') }}</h3>
+                    <p class="editorial-strip-empty__body">{{ t('home.portfolio_empty_body') }}</p>
+                </div>
+                <div class="cluster">
+                    <a href="{{ primary_wa_url }}" target="_blank" rel="noopener noreferrer"
+                        class="btn btn--primary btn--sm">
+                        {{ t('actions.whatsapp_hero') }}
+                    </a>
+                    <a href="{{ url_for('portfolio.index', lang_code=current_lang) }}" class="editorial-link">
+                        <span>{{ t('actions.view_all_projects') }}</span>
+                        <span aria-hidden="true">&rarr;</span>
+                    </a>
+                </div>
+            </div>
+            {% endif %}
+        </div>
+    </section>
+
+    {# 5. VIDEO SHOWCASE (ASYMMETRIC LEFT COPY + RIGHT 1-LARGE 2-SMALL PREVIEWS) #}
+    <section id="videos" class="home-videos">
+        <svg class="home-videos__filmstrip" viewBox="0 0 560 420" fill="none" aria-hidden="true">
+            <path d="M-40,390 C160,340 290,220 350,-20" stroke="currentColor" stroke-width="58" stroke-dasharray="14 14"
+                opacity="0.12" />
+            <path d="M-40,390 C160,340 290,220 350,-20" stroke="currentColor" stroke-width="2" opacity="0.22" />
+            <path d="M18,410 C215,355 340,235 402,-10" stroke="currentColor" stroke-width="2" opacity="0.22" />
+        </svg>
+
+        <div class="container">
+            <div class="video-editorial">
+                <div class="video-editorial__copy">
+                    <span class="eyebrow">{{ t('home.videos_eyebrow') }}</span>
+                    <h2 class="section-heading__title">{{ t('home.videos_title') }}</h2>
+                    <p class="video-editorial__lead">{{ t('home.videos_lead') }}</p>
+                    <div class="video-editorial__actions">
+                        <a href="{{ url_for('portfolio.videos', lang_code=current_lang) }}" class="btn btn--primary">
+                            <span>{{ t('actions.view_all_videos') }}</span>
+                            <span aria-hidden="true">&rarr;</span>
+                        </a>
+                    </div>
+                </div>
+
+                <div class="video-editorial__stage">
+                    {% if video_projects %}
+                    {% set lead_video = video_projects[0] %}
+                    {% set more_videos = video_projects[1:3] %}
+                    <div class="video-mosaic{% if not more_videos %} video-mosaic--single{% endif %}">
+                        <article class="video-tile video-tile--lead">
+                            <div class="video-tile__frame">
+                                {% if lead_video.external_embed_url %}
+                                <div class="video-lazy-box" data-video-embed-url="{{ lead_video.external_embed_url }}"
+                                    data-video-title="{{ lead_video.title }}">
+                                    {% if lead_video.video_poster_url or lead_video.cover_media %}
+                                    <img class="video-lazy-box__thumb"
+                                        src="{{ lead_video.video_poster_url or lead_video.cover_media.url }}"
+                                        alt="{{ (lead_video.cover_media.alt if lead_video.cover_media else '') or lead_video.title }}"
+                                        loading="lazy" decoding="async">
+                                    {% else %}
+                                    <div class="video-lazy-box__backdrop" aria-hidden="true"></div>
+                                    {% endif %}
+                                    <button type="button" class="video-circle-play video-circle-play--lg"
+                                        data-video-load
+                                        aria-label="{{ t('videos.watch_video') }}: {{ lead_video.title }}">
+                                        <svg width="24" height="24" viewBox="0 0 24 24" fill="currentColor"
+                                            aria-hidden="true">
+                                            <polygon points="7 4 21 12 7 20 7 4" />
+                                        </svg>
+                                    </button>
+                                </div>
+                                {% elif lead_video.video_url %}
+                                <div class="video-lazy-box" data-video-src="{{ lead_video.video_url }}"
+                                    data-video-title="{{ lead_video.title }}" {% if lead_video.video_poster_url
+                                    %}data-video-poster="{{ lead_video.video_poster_url }}" {% elif
+                                    lead_video.cover_media %}data-video-poster="{{ lead_video.cover_media.url }}" {%
+                                    endif %}>
+                                    {% if lead_video.video_poster_url or lead_video.cover_media %}
+                                    <img class="video-lazy-box__thumb"
+                                        src="{{ lead_video.video_poster_url or lead_video.cover_media.url }}"
+                                        alt="{{ (lead_video.cover_media.alt if lead_video.cover_media else '') or lead_video.title }}"
+                                        loading="lazy" decoding="async">
+                                    {% else %}
+                                    <div class="video-lazy-box__backdrop" aria-hidden="true"></div>
+                                    {% endif %}
+                                    <button type="button" class="video-circle-play video-circle-play--lg"
+                                        data-video-file-load
+                                        aria-label="{{ t('videos.watch_video') }}: {{ lead_video.title }}">
+                                        <svg width="24" height="24" viewBox="0 0 24 24" fill="currentColor"
+                                            aria-hidden="true">
+                                            <polygon points="7 4 21 12 7 20 7 4" />
+                                        </svg>
+                                    </button>
+                                </div>
+                                {% endif %}
+                                <a href="{{ url_for('portfolio.detail', lang_code=current_lang, slug=lead_video.slug) }}"
+                                    class="video-tile__caption">
+                                    {{ lead_video.title }}
+                                </a>
+                            </div>
+                        </article>
+
+                        {% if more_videos %}
+                        <div class="video-mosaic__stack">
+                            {% for vproj in more_videos %}
+                            <article class="video-tile video-tile--sub">
+                                <div class="video-tile__frame">
+                                    {% if vproj.external_embed_url %}
+                                    <div class="video-lazy-box" data-video-embed-url="{{ vproj.external_embed_url }}"
+                                        data-video-title="{{ vproj.title }}">
+                                        {% if vproj.video_thumb_url or vproj.cover_media %}
+                                        <img class="video-lazy-box__thumb"
+                                            src="{{ vproj.video_thumb_url or vproj.cover_media.thumb_url or vproj.cover_media.url }}"
+                                            alt="{{ (vproj.cover_media.alt if vproj.cover_media else '') or vproj.title }}"
+                                            loading="lazy" decoding="async">
+                                        {% else %}
+                                        <div class="video-lazy-box__backdrop" aria-hidden="true"></div>
+                                        {% endif %}
+                                        <button type="button" class="video-circle-play" data-video-load
+                                            aria-label="{{ t('videos.watch_video') }}: {{ vproj.title }}">
+                                            <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor"
+                                                aria-hidden="true">
+                                                <polygon points="7 4 21 12 7 20 7 4" />
+                                            </svg>
+                                        </button>
+                                    </div>
+                                    {% elif vproj.video_url %}
+                                    <div class="video-lazy-box" data-video-src="{{ vproj.video_url }}"
+                                        data-video-title="{{ vproj.title }}" {% if vproj.video_poster_url
+                                        %}data-video-poster="{{ vproj.video_poster_url }}" {% elif vproj.cover_media
+                                        %}data-video-poster="{{ vproj.cover_media.url }}" {% endif %}>
+                                        {% if vproj.video_thumb_url or vproj.cover_media %}
+                                        <img class="video-lazy-box__thumb"
+                                            src="{{ vproj.video_thumb_url or vproj.cover_media.thumb_url or vproj.cover_media.url }}"
+                                            alt="{{ (vproj.cover_media.alt if vproj.cover_media else '') or vproj.title }}"
+                                            loading="lazy" decoding="async">
+                                        {% else %}
+                                        <div class="video-lazy-box__backdrop" aria-hidden="true"></div>
+                                        {% endif %}
+                                        <button type="button" class="video-circle-play" data-video-file-load
+                                            aria-label="{{ t('videos.watch_video') }}: {{ vproj.title }}">
+                                            <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor"
+                                                aria-hidden="true">
+                                                <polygon points="7 4 21 12 7 20 7 4" />
+                                            </svg>
+                                        </button>
+                                    </div>
+                                    {% endif %}
+                                    <a href="{{ url_for('portfolio.detail', lang_code=current_lang, slug=vproj.slug) }}"
+                                        class="video-tile__caption">
+                                        {{ vproj.title }}
+                                    </a>
+                                </div>
+                            </article>
+                            {% endfor %}
+                        </div>
+                        {% endif %}
+                    </div>
+                    {% else %}
+                    <div class="editorial-strip-empty">
+                        <div class="editorial-strip-empty__copy">
+                            <h3 class="editorial-strip-empty__title">{{ t('home.videos_empty_title') }}</h3>
+                            <p class="editorial-strip-empty__body">{{ t('home.videos_empty_body') }}</p>
+                        </div>
+                        <div class="cluster">
+                            <a href="{{ primary_wa_url }}" target="_blank" rel="noopener noreferrer"
+                                class="btn btn--primary btn--sm">
+                                {{ t('actions.whatsapp_hero') }}
+                            </a>
+                            <a href="{{ url_for('portfolio.videos', lang_code=current_lang) }}" class="editorial-link">
+                                <span>{{ t('actions.view_all_videos') }}</span>
+                                <span aria-hidden="true">&rarr;</span>
+                            </a>
+                        </div>
+                    </div>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+    </section>
+
+    {# 6. WHY CHOOSE SAMARTH GRAPHICS (DARK HORIZONTAL EDITORIAL STRIP) #}
+    <section id="why-choose-us" class="home-why">
+        <div class="container">
+            <div class="home-why__grid">
+                <h2 class="home-why__title">{{ why_cms.title if why_cms and why_cms.title else
+                    t('home.why_title') }}
+                </h2>
+
+                <div class="home-why__items">
+                    <article class="why-feature">
+                        <span class="why-feature__icon" aria-hidden="true">
+                            <svg width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                                stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
+                                <path d="M9 18h6" />
+                                <path d="M10 22h4" />
+                                <path d="M12 2a7 7 0 0 0-4 12.7c.7.6 1 1.3 1 2.3h6c0-1 .3-1.7 1-2.3A7 7 0 0 0 12 2Z" />
+                                <path d="M12 7v4" />
+                            </svg>
+                        </span>
+                        <div class="why-feature__text">
+                            <h3 class="why-feature__title">{{ t('home.why_pillar_1_title') }}</h3>
+                            <p class="why-feature__body">{{ t('home.why_pillar_1_body') }}</p>
+                        </div>
+                    </article>
+
+                    <article class="why-feature">
+                        <span class="why-feature__icon" aria-hidden="true">
+                            <svg width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                                stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
+                                <path d="M6 3h12l4 6-10 13L2 9Z" />
+                                <path d="M11 3 8 9l4 13 4-13-3-6" />
+                                <path d="M2 9h20" />
+                            </svg>
+                        </span>
+                        <div class="why-feature__text">
+                            <h3 class="why-feature__title">{{ t('home.why_pillar_2_title') }}</h3>
+                            <p class="why-feature__body">{{ t('home.why_pillar_2_body') }}</p>
+                        </div>
+                    </article>
+
+                    <article class="why-feature">
+                        <span class="why-feature__icon" aria-hidden="true">
+                            <svg width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                                stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
+                                <path d="m11 17 2 2a1 1 0 1 0 3-3" />
+                                <path
+                                    d="m14 14 2.5 2.5a1 1 0 1 0 3-3l-3.88-3.88a3 3 0 0 0-4.24 0l-.88.88a1 1 0 1 1-3-3l2.81-2.81a5.79 5.79 0 0 1 7.06-.87l.47.28a2 2 0 0 0 1.42.25L21 4" />
+                                <path d="m21 3 1 11h-2" />
+                                <path d="M3 3 2 14l6.5 6.5a1 1 0 1 0 3-3" />
+                                <path d="M3 4h8" />
+                            </svg>
+                        </span>
+                        <div class="why-feature__text">
+                            <h3 class="why-feature__title">{{ t('home.why_pillar_3_title') }}</h3>
+                            <p class="why-feature__body">{{ t('home.why_pillar_3_body') }}</p>
+                        </div>
+                    </article>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    {# 7. FINAL CINEMATIC DARK CONTACT CTA #}
+    <section id="contact" class="home-cta">
+        <div class="home-cta__backdrop" aria-hidden="true">
+            <img class="home-cta__bg-img" src="{{ url_for('static', filename='images/bailgada.jpg') }}" alt=""
+                loading="lazy">
+            <svg class="home-cta__wave" viewBox="0 0 1440 200" preserveAspectRatio="none">
+                <path d="M0,25 C420,175 1020,0 1440,120 L1440,200 L0,200 Z" fill="currentColor" opacity="0.24">
+                </path>
+                <path d="M0,65 C480,190 980,20 1440,145" fill="none" stroke="currentColor" stroke-width="2.5"
+                    opacity="0.55"></path>
+            </svg>
+        </div>
+
+        <div class="container home-cta__container">
+            <div class="home-cta__row">
+                <div class="home-cta__copy">
+                    {% set cta_title_raw = cta_cms.title if cta_cms and cta_cms.title else t('home.cta_title')
+                    %}
+                    {% set cta_parts = cta_title_raw.split(',', 1) %}
+                    <h2 class="home-cta__title">
+                        {% if cta_parts | length == 2 %}
+                        {{ cta_parts[0] }}, <span class="home-cta__title-accent">{{ cta_parts[1].strip()
+                            }}</span>
+                        {% else %}
+                        {{ cta_title_raw }}
+                        {% endif %}
+                    </h2>
+                    <p class="home-cta__body">{{ cta_cms.body if cta_cms and cta_cms.body else
+                        t('home.cta_body') }}</p>
+                </div>
+
+                <div class="home-cta__actions">
+                    <a href="{{ primary_wa_url }}" target="_blank" rel="noopener noreferrer" class="btn btn--primary">
+                        <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+                            <path
+                                d="M20.5 3.5A11.8 11.8 0 0 0 12.1 0C5.6 0 .3 5.3.3 11.8c0 2.1.6 4.1 1.6 5.9L.2 24l6.5-1.7a11.8 11.8 0 0 0 5.4 1.3h.1c6.5 0 11.8-5.3 11.8-11.8 0-3.1-1.2-6.1-3.5-8.3ZM12.1 21.6c-1.7 0-3.4-.5-4.9-1.4l-.4-.2-3.8 1 1-3.7-.3-.4a9.7 9.7 0 1 1 8.4 4.7Zm5.3-7.3c-.3-.2-1.7-.8-2-.9-.3-.1-.5-.2-.7.2-.2.3-.7.9-.9 1.1-.2.2-.3.2-.7.1-.3-.2-1.2-.5-2.3-1.5-.9-.8-1.5-1.7-1.7-2-.2-.3 0-.5.1-.6l.5-.6.3-.5c.1-.2 0-.4 0-.5l-.9-2.1c-.2-.5-.5-.4-.7-.4H8c-.2 0-.5.1-.8.4-.3.3-1 1-1 2.4s1 2.7 1.1 2.9c.2.2 2 3.1 4.9 4.3.7.3 1.3.5 1.7.6.7.2 1.4.2 1.9.1.6-.1 1.7-.7 1.9-1.3.2-.6.2-1.2.2-1.3-.1-.1-.3-.2-.6-.4Z" />
+                        </svg>
+                        <span>{{ cta_cms.primary_cta_label if cta_cms and cta_cms.primary_cta_label else
+                            t('actions.whatsapp_hero') }}</span>
+                    </a>
+                    <a href="tel:{{ primary_phone | replace(' ', '') }}" class="btn btn--dark-outline">
+                        <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                            stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                            <path
+                                d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72 12.84 12.84 0 0 0 .7 2.81 2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45 12.84 12.84 0 0 0 2.81.7A2 2 0 0 1 22 16.92z" />
+                        </svg>
+                        <span>{{ cta_cms.secondary_cta_label if cta_cms and cta_cms.secondary_cta_label else
+                            t('actions.call_cta') }}</span>
+                    </a>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    {% if visual_projects %}
+    {{ lightbox_modal(t('portfolio.gallery_heading'), t('actions.close_lightbox'), t('actions.prev_image'),
+    t('actions.next_image')) }}
+    {% endif %}
+    {% endblock %}

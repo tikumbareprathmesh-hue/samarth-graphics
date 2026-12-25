@@ -1,0 +1,357 @@
+{% extends "admin/base_admin.html" %}
+
+{% block title %}Business Settings{% endblock %}
+{% block topbar_title %}Business Settings{% endblock %}
+
+{% block content %}
+<nav class="adm-breadcrumbs" aria-label="Breadcrumb">
+    <a href="{{ url_for('admin.dashboard') }}">Dashboard</a>
+    <span aria-hidden="true">/</span>
+    <span aria-current="page">Business Settings</span>
+</nav>
+
+<div class="adm-page-head">
+    <div>
+        <h2>Centralized Studio, Owner &amp; Business Profile</h2>
+        <p class="adm-page-subtitle">
+            Single source of truth for Samarth Graphics owner details, public contact points, address, hours, social links &amp; footer configuration.
+        </p>
+    </div>
+    <div class="adm-head-actions">
+        {% if can_brand %}
+        <a href="{{ url_for('admin.brand_assets') }}" class="adm-btn adm-btn-outline adm-btn-sm">Manage Brand Logos &amp; Favicon</a>
+        {% endif %}
+        <a href="{{ url_for('main.index', lang_code='en') }}" class="adm-btn adm-btn-outline adm-btn-sm">View Public Site</a>
+    </div>
+</div>
+
+{% if not can_edit %}
+<div class="adm-alert adm-alert-info adm-empty-spaced" role="status">
+    Read-only mode: modifying centralized business settings requires <span class="adm-mono">settings.business.edit</span> permission.
+</div>
+{% endif %}
+
+<form method="post" action="{{ url_for('admin.business_settings') }}" data-tabs-root data-unsaved-guard novalidate>
+    {{ form.hidden_tag() }}
+
+    <div class="adm-tabs-bar" role="tablist" aria-label="Business setting sections">
+        <button type="button" class="adm-tab-btn is-active" role="tab" aria-selected="true" data-tab-target="general">General</button>
+        <button type="button" class="adm-tab-btn" role="tab" aria-selected="false" data-tab-target="contact">Contact</button>
+        <button type="button" class="adm-tab-btn" role="tab" aria-selected="false" data-tab-target="address">Address</button>
+        <button type="button" class="adm-tab-btn" role="tab" aria-selected="false" data-tab-target="hours">Business Hours</button>
+        <button type="button" class="adm-tab-btn" role="tab" aria-selected="false" data-tab-target="social">Social Media</button>
+        <button type="button" class="adm-tab-btn" role="tab" aria-selected="false" data-tab-target="footer">Footer</button>
+    </div>
+
+    <section class="adm-panel" data-tab-panel="general">
+        <div class="adm-panel-head">
+            <h3 class="adm-panel-title">Business &amp; Owner Identity (English &amp; Marathi)</h3>
+        </div>
+        <div class="adm-bilingual-grid">
+            <div class="adm-field">
+                <label class="adm-label" for="{{ form.owner_name_en.id }}">{{ form.owner_name_en.label.text }}</label>
+                {{ form.owner_name_en(class="adm-input", disabled=(not can_edit)) }}
+            </div>
+            <div class="adm-field">
+                <label class="adm-label" for="{{ form.owner_name_mr.id }}">{{ form.owner_name_mr.label.text }}</label>
+                {{ form.owner_name_mr(class="adm-input", disabled=(not can_edit)) }}
+            </div>
+        </div>
+        <div class="adm-bilingual-grid">
+            <div class="adm-field">
+                <label class="adm-label" for="{{ form.experience_years_en.id }}">{{ form.experience_years_en.label.text }}</label>
+                {{ form.experience_years_en(class="adm-input", disabled=(not can_edit)) }}
+            </div>
+            <div class="adm-field">
+                <label class="adm-label" for="{{ form.experience_years_mr.id }}">{{ form.experience_years_mr.label.text }}</label>
+                {{ form.experience_years_mr(class="adm-input", disabled=(not can_edit)) }}
+            </div>
+        </div>
+        <div class="adm-bilingual-grid">
+            <div class="adm-field">
+                <label class="adm-label" for="{{ form.business_name_en.id }}">{{ form.business_name_en.label.text }}</label>
+                {{ form.business_name_en(class="adm-input", disabled=(not can_edit)) }}
+                {% for err in form.business_name_en.errors %}<p class="adm-field-error">{{ err }}</p>{% endfor %}
+            </div>
+            <div class="adm-field">
+                <label class="adm-label" for="{{ form.business_name_mr.id }}">{{ form.business_name_mr.label.text }}</label>
+                {{ form.business_name_mr(class="adm-input", disabled=(not can_edit)) }}
+                {% for err in form.business_name_mr.errors %}<p class="adm-field-error">{{ err }}</p>{% endfor %}
+            </div>
+        </div>
+        <div class="adm-bilingual-grid">
+            <div class="adm-field">
+                <label class="adm-label" for="{{ form.registered_business_name_en.id }}">{{ form.registered_business_name_en.label.text }}</label>
+                {{ form.registered_business_name_en(class="adm-input", disabled=(not can_edit)) }}
+            </div>
+            <div class="adm-field">
+                <label class="adm-label" for="{{ form.registered_business_name_mr.id }}">{{ form.registered_business_name_mr.label.text }}</label>
+                {{ form.registered_business_name_mr(class="adm-input", disabled=(not can_edit)) }}
+            </div>
+        </div>
+        <div class="adm-bilingual-grid">
+            <div class="adm-field">
+                <label class="adm-label" for="{{ form.business_tagline_en.id }}">{{ form.business_tagline_en.label.text }}</label>
+                {{ form.business_tagline_en(class="adm-input", disabled=(not can_edit)) }}
+            </div>
+            <div class="adm-field">
+                <label class="adm-label" for="{{ form.business_tagline_mr.id }}">{{ form.business_tagline_mr.label.text }}</label>
+                {{ form.business_tagline_mr(class="adm-input", disabled=(not can_edit)) }}
+            </div>
+        </div>
+        <div class="adm-bilingual-grid">
+            <div class="adm-field">
+                <label class="adm-label" for="{{ form.short_description_en.id }}">{{ form.short_description_en.label.text }}</label>
+                {{ form.short_description_en(class="adm-textarea", rows=3, disabled=(not can_edit)) }}
+            </div>
+            <div class="adm-field">
+                <label class="adm-label" for="{{ form.short_description_mr.id }}">{{ form.short_description_mr.label.text }}</label>
+                {{ form.short_description_mr(class="adm-textarea", rows=3, disabled=(not can_edit)) }}
+            </div>
+        </div>
+    </section>
+
+    <section class="adm-panel" data-tab-panel="contact" hidden>
+        <div class="adm-panel-head">
+            <h3 class="adm-panel-title">Contact Details</h3>
+        </div>
+        <div class="adm-bilingual-grid">
+            <div class="adm-field">
+                <label class="adm-label" for="{{ form.contact_phone.id }}">{{ form.contact_phone.label.text }}</label>
+                {{ form.contact_phone(class="adm-input adm-mono", placeholder="+919800000000", disabled=(not can_edit)) }}
+                {% for err in form.contact_phone.errors %}<p class="adm-field-error">{{ err }}</p>{% endfor %}
+            </div>
+            <div class="adm-field">
+                <label class="adm-label" for="{{ form.secondary_phone.id }}">{{ form.secondary_phone.label.text }}</label>
+                {{ form.secondary_phone(class="adm-input adm-mono", disabled=(not can_edit)) }}
+                {% for err in form.secondary_phone.errors %}<p class="adm-field-error">{{ err }}</p>{% endfor %}
+            </div>
+        </div>
+        <div class="adm-field">
+            <label class="adm-label" for="{{ form.whatsapp_number.id }}">{{ form.whatsapp_number.label.text }}</label>
+            {{ form.whatsapp_number(class="adm-input adm-mono", placeholder="+919800000000", disabled=(not can_edit)) }}
+            <p class="adm-help">Used to construct direct click-to-chat WhatsApp links only when configured.</p>
+            {% for err in form.whatsapp_number.errors %}<p class="adm-field-error">{{ err }}</p>{% endfor %}
+        </div>
+        <div class="adm-bilingual-grid">
+            <div class="adm-field">
+                <label class="adm-label" for="{{ form.contact_email.id }}">{{ form.contact_email.label.text }}</label>
+                {{ form.contact_email(class="adm-input", disabled=(not can_edit)) }}
+                {% for err in form.contact_email.errors %}<p class="adm-field-error">{{ err }}</p>{% endfor %}
+            </div>
+            <div class="adm-field">
+                <label class="adm-label" for="{{ form.secondary_email.id }}">{{ form.secondary_email.label.text }}</label>
+                {{ form.secondary_email(class="adm-input", disabled=(not can_edit)) }}
+                {% for err in form.secondary_email.errors %}<p class="adm-field-error">{{ err }}</p>{% endfor %}
+            </div>
+        </div>
+    </section>
+
+    <section class="adm-panel" data-tab-panel="address" hidden>
+        <div class="adm-panel-head">
+            <h3 class="adm-panel-title">Studio Address &amp; Location Link</h3>
+        </div>
+        <div class="adm-bilingual-grid">
+            <div class="adm-field">
+                <label class="adm-label" for="{{ form.business_address_en.id }}">{{ form.business_address_en.label.text }}</label>
+                {{ form.business_address_en(class="adm-textarea", rows=2, disabled=(not can_edit)) }}
+            </div>
+            <div class="adm-field">
+                <label class="adm-label" for="{{ form.business_address_mr.id }}">{{ form.business_address_mr.label.text }}</label>
+                {{ form.business_address_mr(class="adm-textarea", rows=2, disabled=(not can_edit)) }}
+            </div>
+        </div>
+        <div class="adm-bilingual-grid">
+            <div class="adm-field">
+                <label class="adm-label" for="{{ form.city_en.id }}">{{ form.city_en.label.text }}</label>
+                {{ form.city_en(class="adm-input", disabled=(not can_edit)) }}
+            </div>
+            <div class="adm-field">
+                <label class="adm-label" for="{{ form.city_mr.id }}">{{ form.city_mr.label.text }}</label>
+                {{ form.city_mr(class="adm-input", disabled=(not can_edit)) }}
+            </div>
+        </div>
+        <div class="adm-bilingual-grid">
+            <div class="adm-field">
+                <label class="adm-label" for="{{ form.state_en.id }}">{{ form.state_en.label.text }}</label>
+                {{ form.state_en(class="adm-input", disabled=(not can_edit)) }}
+            </div>
+            <div class="adm-field">
+                <label class="adm-label" for="{{ form.state_mr.id }}">{{ form.state_mr.label.text }}</label>
+                {{ form.state_mr(class="adm-input", disabled=(not can_edit)) }}
+            </div>
+        </div>
+        <div class="adm-bilingual-grid">
+            <div class="adm-field">
+                <label class="adm-label" for="{{ form.pin_code.id }}">{{ form.pin_code.label.text }}</label>
+                {{ form.pin_code(class="adm-input adm-mono", disabled=(not can_edit)) }}
+                {% for err in form.pin_code.errors %}<p class="adm-field-error">{{ err }}</p>{% endfor %}
+            </div>
+            <div class="adm-field">
+                <label class="adm-label" for="{{ form.country_en.id }}">{{ form.country_en.label.text }} / Marathi</label>
+                <div class="adm-bilingual-grid">
+                    {{ form.country_en(class="adm-input", placeholder="English", disabled=(not can_edit)) }}
+                    {{ form.country_mr(class="adm-input", placeholder="Marathi", disabled=(not can_edit)) }}
+                </div>
+            </div>
+        </div>
+        <div class="adm-field">
+            <label class="adm-label" for="{{ form.map_link.id }}">{{ form.map_link.label.text }}</label>
+            {{ form.map_link(class="adm-input", placeholder="https://maps.google.com/...", disabled=(not can_edit)) }}
+            {% for err in form.map_link.errors %}<p class="adm-field-error">{{ err }}</p>{% endfor %}
+        </div>
+    </section>
+
+    <section class="adm-panel" data-tab-panel="hours" hidden>
+        <div class="adm-panel-head">
+            <h3 class="adm-panel-title">Business Operating Hours</h3>
+        </div>
+        <div class="adm-field">
+            <label class="adm-label" for="{{ form.business_hours_display.id }}">{{ form.business_hours_display.label.text }}</label>
+            {{ form.business_hours_display(class="adm-select", disabled=(not can_edit)) }}
+        </div>
+        <div class="adm-bilingual-grid">
+            <div class="adm-field">
+                <label class="adm-label" for="{{ form.working_days_en.id }}">{{ form.working_days_en.label.text }}</label>
+                {{ form.working_days_en(class="adm-input", placeholder="e.g. Mon - Sat", disabled=(not can_edit)) }}
+            </div>
+            <div class="adm-field">
+                <label class="adm-label" for="{{ form.working_days_mr.id }}">{{ form.working_days_mr.label.text }}</label>
+                {{ form.working_days_mr(class="adm-input", placeholder="उदा. सोमवार - शनिवार", disabled=(not can_edit)) }}
+            </div>
+        </div>
+        <div class="adm-bilingual-grid">
+            <div class="adm-field">
+                <label class="adm-label" for="{{ form.opening_time.id }}">{{ form.opening_time.label.text }}</label>
+                {{ form.opening_time(class="adm-input", placeholder="e.g. 10:00 AM", disabled=(not can_edit)) }}
+            </div>
+            <div class="adm-field">
+                <label class="adm-label" for="{{ form.closing_time.id }}">{{ form.closing_time.label.text }}</label>
+                {{ form.closing_time(class="adm-input", placeholder="e.g. 08:00 PM", disabled=(not can_edit)) }}
+            </div>
+        </div>
+        <div class="adm-bilingual-grid">
+            <div class="adm-field">
+                <label class="adm-label" for="{{ form.holiday_info_en.id }}">{{ form.holiday_info_en.label.text }}</label>
+                {{ form.holiday_info_en(class="adm-input", placeholder="e.g. Closed on Sundays", disabled=(not can_edit)) }}
+            </div>
+            <div class="adm-field">
+                <label class="adm-label" for="{{ form.holiday_info_mr.id }}">{{ form.holiday_info_mr.label.text }}</label>
+                {{ form.holiday_info_mr(class="adm-input", placeholder="उदा. रविवार बंद", disabled=(not can_edit)) }}
+            </div>
+        </div>
+        <div class="adm-bilingual-grid">
+            <div class="adm-field">
+                <label class="adm-label" for="{{ form.business_hours_en.id }}">{{ form.business_hours_en.label.text }}</label>
+                {{ form.business_hours_en(class="adm-input", disabled=(not can_edit)) }}
+            </div>
+            <div class="adm-field">
+                <label class="adm-label" for="{{ form.business_hours_mr.id }}">{{ form.business_hours_mr.label.text }}</label>
+                {{ form.business_hours_mr(class="adm-input", disabled=(not can_edit)) }}
+            </div>
+        </div>
+    </section>
+
+    <section class="adm-panel" data-tab-panel="social" hidden>
+        <div class="adm-panel-head">
+            <h3 class="adm-panel-title">Social Profiles (Rendered Only When Valid URLs Exist)</h3>
+        </div>
+        <div class="adm-bilingual-grid">
+            <div class="adm-field">
+                <label class="adm-label" for="{{ form.social_instagram.id }}">{{ form.social_instagram.label.text }}</label>
+                {{ form.social_instagram(class="adm-input", placeholder="https://instagram.com/...", disabled=(not can_edit)) }}
+                {% for err in form.social_instagram.errors %}<p class="adm-field-error">{{ err }}</p>{% endfor %}
+            </div>
+            <div class="adm-field">
+                <label class="adm-label" for="{{ form.social_facebook.id }}">{{ form.social_facebook.label.text }}</label>
+                {{ form.social_facebook(class="adm-input", placeholder="https://facebook.com/...", disabled=(not can_edit)) }}
+                {% for err in form.social_facebook.errors %}<p class="adm-field-error">{{ err }}</p>{% endfor %}
+            </div>
+        </div>
+        <div class="adm-bilingual-grid">
+            <div class="adm-field">
+                <label class="adm-label" for="{{ form.social_linkedin.id }}">{{ form.social_linkedin.label.text }}</label>
+                {{ form.social_linkedin(class="adm-input", placeholder="https://linkedin.com/...", disabled=(not can_edit)) }}
+                {% for err in form.social_linkedin.errors %}<p class="adm-field-error">{{ err }}</p>{% endfor %}
+            </div>
+            <div class="adm-field">
+                <label class="adm-label" for="{{ form.social_youtube.id }}">{{ form.social_youtube.label.text }}</label>
+                {{ form.social_youtube(class="adm-input", placeholder="https://youtube.com/...", disabled=(not can_edit)) }}
+                {% for err in form.social_youtube.errors %}<p class="adm-field-error">{{ err }}</p>{% endfor %}
+            </div>
+        </div>
+        <div class="adm-bilingual-grid">
+            <div class="adm-field">
+                <label class="adm-label" for="{{ form.social_other_label_en.id }}">{{ form.social_other_label_en.label.text }} / Marathi</label>
+                <div class="adm-bilingual-grid">
+                    {{ form.social_other_label_en(class="adm-input", placeholder="Label (EN)", disabled=(not can_edit)) }}
+                    {{ form.social_other_label_mr(class="adm-input", placeholder="Label (MR)", disabled=(not can_edit)) }}
+                </div>
+            </div>
+            <div class="adm-field">
+                <label class="adm-label" for="{{ form.social_other_url.id }}">{{ form.social_other_url.label.text }}</label>
+                {{ form.social_other_url(class="adm-input", placeholder="https://...", disabled=(not can_edit)) }}
+                {% for err in form.social_other_url.errors %}<p class="adm-field-error">{{ err }}</p>{% endfor %}
+            </div>
+        </div>
+    </section>
+
+    <section class="adm-panel" data-tab-panel="footer" hidden>
+        <div class="adm-panel-head">
+            <h3 class="adm-panel-title">Footer Content &amp; Display Preferences</h3>
+        </div>
+        <div class="adm-bilingual-grid">
+            <div class="adm-field">
+                <label class="adm-label" for="{{ form.footer_description_en.id }}">{{ form.footer_description_en.label.text }}</label>
+                {{ form.footer_description_en(class="adm-textarea", rows=2, disabled=(not can_edit)) }}
+            </div>
+            <div class="adm-field">
+                <label class="adm-label" for="{{ form.footer_description_mr.id }}">{{ form.footer_description_mr.label.text }}</label>
+                {{ form.footer_description_mr(class="adm-textarea", rows=2, disabled=(not can_edit)) }}
+            </div>
+        </div>
+        <div class="adm-check-group">
+            <label class="adm-check-row">{{ form.footer_show_contact(disabled=(not can_edit)) }} <span>{{ form.footer_show_contact.label.text }}</span></label>
+            <label class="adm-check-row">{{ form.footer_show_address(disabled=(not can_edit)) }} <span>{{ form.footer_show_address.label.text }}</span></label>
+            <label class="adm-check-row">{{ form.footer_show_socials(disabled=(not can_edit)) }} <span>{{ form.footer_show_socials.label.text }}</span></label>
+        </div>
+        <div class="adm-field">
+            <label class="adm-label" for="{{ form.footer_quick_links.id }}">{{ form.footer_quick_links.label.text }}</label>
+            {{ form.footer_quick_links(class="adm-textarea adm-mono", rows=3, placeholder="Services | सेवा | /en/services/", disabled=(not can_edit)) }}
+            {% for err in form.footer_quick_links.errors %}<p class="adm-field-error">{{ err }}</p>{% endfor %}
+        </div>
+        <div class="adm-bilingual-grid">
+            <div class="adm-field">
+                <label class="adm-label" for="{{ form.footer_copyright_en.id }}">{{ form.footer_copyright_en.label.text }}</label>
+                {{ form.footer_copyright_en(class="adm-input", disabled=(not can_edit)) }}
+            </div>
+            <div class="adm-field">
+                <label class="adm-label" for="{{ form.footer_copyright_mr.id }}">{{ form.footer_copyright_mr.label.text }}</label>
+                {{ form.footer_copyright_mr(class="adm-input", disabled=(not can_edit)) }}
+            </div>
+        </div>
+        <div class="adm-bilingual-grid">
+            <div class="adm-field">
+                <label class="adm-label" for="{{ form.footer_cta_label_en.id }}">{{ form.footer_cta_label_en.label.text }} / Marathi</label>
+                <div class="adm-bilingual-grid">
+                    {{ form.footer_cta_label_en(class="adm-input", placeholder="English Label", disabled=(not can_edit)) }}
+                    {{ form.footer_cta_label_mr(class="adm-input", placeholder="Marathi Label", disabled=(not can_edit)) }}
+                </div>
+            </div>
+            <div class="adm-field">
+                <label class="adm-label" for="{{ form.footer_cta_url.id }}">{{ form.footer_cta_url.label.text }}</label>
+                {{ form.footer_cta_url(class="adm-input adm-mono", placeholder="/en/request-quote/", disabled=(not can_edit)) }}
+                {% for err in form.footer_cta_url.errors %}<p class="adm-field-error">{{ err }}</p>{% endfor %}
+            </div>
+        </div>
+    </section>
+
+    {% if can_edit %}
+    <div class="adm-sticky-savebar">
+        <button type="submit" class="adm-btn adm-btn-primary">Save Business Settings</button>
+    </div>
+    {% endif %}
+</form>
+
+<script type="module" src="{{ url_for('static', filename='js/admin_phase10.js') }}"></script>
+{% endblock %}
