@@ -2,11 +2,15 @@
 
 from __future__ import annotations
 
-from flask import Blueprint, abort, send_from_directory
+from flask import Blueprint, abort, redirect, send_from_directory
 
 from app.services.media_service import (
     get_catalog_display_dir,
     safe_read_mime_for_catalog_filename,
+)
+from app.services.object_storage import (
+    generate_presigned_get_url,
+    object_storage_enabled,
 )
 
 media_bp = Blueprint("media", __name__, url_prefix="/media")
@@ -25,7 +29,16 @@ def catalog_image(bucket: str, filename: str):
 
     display_dir = get_catalog_display_dir(bucket)
     candidate = (display_dir / filename).resolve()
-    if not candidate.is_relative_to(display_dir) or not candidate.is_file():
+    if not candidate.is_relative_to(display_dir):
+        abort(404)
+
+    if not candidate.is_file():
+        if object_storage_enabled():
+            signed_url = generate_presigned_get_url(f"catalog/{bucket}/{filename}")
+            if signed_url:
+                resp = redirect(signed_url, code=302)
+                resp.headers["Cache-Control"] = "private, max-age=300"
+                return resp
         abort(404)
 
     response = send_from_directory(
@@ -54,7 +67,16 @@ def catalog_showcase_video(filename: str):
 
     video_dir = get_showcase_video_dir()
     candidate = (video_dir / filename).resolve()
-    if not candidate.is_relative_to(video_dir) or not candidate.is_file():
+    if not candidate.is_relative_to(video_dir):
+        abort(404)
+
+    if not candidate.is_file():
+        if object_storage_enabled():
+            signed_url = generate_presigned_get_url(f"catalog/portfolio_videos/{filename}")
+            if signed_url:
+                resp = redirect(signed_url, code=302)
+                resp.headers["Cache-Control"] = "private, max-age=300"
+                return resp
         abort(404)
 
     response = send_from_directory(

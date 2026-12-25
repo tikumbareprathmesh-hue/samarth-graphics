@@ -59,7 +59,9 @@ def resolve_public_media_url(image_path: str | None) -> str | None:
         if resolved is None:
             return None
         display_path, _thumb_path, _orig_path = resolved
-        if not display_path.is_file():
+        from app.services.object_storage import object_storage_enabled
+
+        if not display_path.is_file() and not object_storage_enabled():
             return None
         _, bucket, filename = cleaned.split("/", 2)
         return url_for("media.catalog_image", bucket=bucket, filename=filename)
@@ -92,7 +94,9 @@ def resolve_public_thumbnail_url(image_path: str | None) -> str | None:
         if resolved is None:
             return None
         _display_path, thumb_path, _orig_path = resolved
-        if not thumb_path.is_file():
+        from app.services.object_storage import object_storage_enabled
+
+        if not thumb_path.is_file() and not object_storage_enabled():
             return resolve_public_media_url(image_path)
         _, bucket, _filename = cleaned.split("/", 2)
         return url_for("media.catalog_image", bucket=bucket, filename=thumb_path.name)
@@ -102,7 +106,9 @@ def resolve_public_thumbnail_url(image_path: str | None) -> str | None:
 def resolve_public_video_url(video_media_path: str | None) -> str | None:
     """Return a controlled media URL when an uploaded portfolio showcase video exists on disk."""
     resolved = resolve_showcase_video_path(video_media_path)
-    if resolved is None or not resolved.is_file():
+    from app.services.object_storage import object_storage_enabled
+
+    if resolved is None or (not resolved.is_file() and not object_storage_enabled()):
         return None
     filename = resolved.name
     return url_for("media.catalog_showcase_video", filename=filename)
@@ -111,7 +117,9 @@ def resolve_public_video_url(video_media_path: str | None) -> str | None:
 def resolve_public_video_mime_type(video_media_path: str | None) -> str | None:
     """Return browser-compatible HTML5 <source> MIME type for MP4/WebM showcase videos."""
     resolved = resolve_showcase_video_path(video_media_path)
-    if resolved is None or not resolved.is_file():
+    from app.services.object_storage import object_storage_enabled
+
+    if resolved is None or (not resolved.is_file() and not object_storage_enabled()):
         return None
     mime = safe_read_mime_for_showcase_video(resolved.name)
     # Omit video/quicktime on <source> so Chromium/mobile browsers sniff H.264 MOV streams cleanly.

@@ -601,6 +601,16 @@ def save_validated_catalog_image(
         "webp": "image/webp",
         "ico": "image/x-icon",
     }
+    from app.services.object_storage import object_storage_enabled, upload_file_to_storage
+
+    if object_storage_enabled():
+        upload_file_to_storage(
+            display_abs, f"catalog/{bucket}/{stored_filename}", mime_map[norm_ext]
+        )
+        upload_file_to_storage(
+            thumb_abs, f"catalog/{bucket}/{thumb_abs.name}", mime_map[norm_ext]
+        )
+
     return SavedCatalogImage(
         image_path=f"catalog/{bucket}/{stored_filename}",
         original_filename=safe_orig,
@@ -618,7 +628,14 @@ def save_validated_catalog_image(
 
 def cleanup_catalog_images(saved_images: Iterable[SavedCatalogImage]) -> None:
     """Remove persisted files for rolled-back or failed database transactions."""
+    from app.services.object_storage import delete_key_from_storage, object_storage_enabled
+
     for item in saved_images:
+        if object_storage_enabled():
+            delete_key_from_storage(item.image_path)
+            delete_key_from_storage(
+                f"{item.image_path.rsplit('/', 1)[0]}/{item.thumb_abs_path.name}"
+            )
         for candidate in (
             item.display_abs_path,
             item.thumb_abs_path,
@@ -669,6 +686,14 @@ def delete_catalog_image_if_unreferenced(image_path: str | None) -> bool:
         return False
 
     deleted_any = False
+    from app.services.object_storage import delete_key_from_storage, object_storage_enabled
+
+    if object_storage_enabled():
+        delete_key_from_storage(image_path)
+        thumb_name = resolved[1].name
+        bucket_prefix = image_path.rsplit("/", 1)[0]
+        delete_key_from_storage(f"{bucket_prefix}/{thumb_name}")
+        deleted_any = True
     for target in resolved:
         try:
             if target.is_file():
@@ -822,12 +847,20 @@ def save_validated_showcase_video(file_obj: FileStorage) -> SavedShowcaseVideo:
             pass
         raise
 
+    mime_type = _SHOWCASE_VIDEO_MIME_BY_EXT.get(ext, "application/octet-stream")
+    from app.services.object_storage import object_storage_enabled, upload_file_to_storage
+
+    if object_storage_enabled():
+        upload_file_to_storage(
+            abs_path, f"catalog/portfolio_videos/{stored_name}", mime_type
+        )
+
     return SavedShowcaseVideo(
         video_media_path=f"catalog/portfolio_videos/{stored_name}",
         original_filename=safe_orig,
         stored_filename=stored_name,
         absolute_path=abs_path,
-        mime_type=_SHOWCASE_VIDEO_MIME_BY_EXT.get(ext, "application/octet-stream"),
+        mime_type=mime_type,
         file_size_bytes=total_bytes,
         sha256_checksum=hasher.hexdigest(),
     )
@@ -868,6 +901,11 @@ def delete_showcase_video_if_unreferenced(video_media_path: str | None) -> bool:
     )
     if in_use is not None:
         return False
+    deleted_any = False
+    from app.services.object_storage import delete_key_from_storage, object_storage_enabled
+
+    if object_storage_enabled() and video_media_path:
+        deleted_any = delete_key_from_storage(video_media_path) or deleted_any
     try:
         if target.is_file():
             target.unlink()
@@ -876,4 +914,4 @@ def delete_showcase_video_if_unreferenced(video_media_path: str | None) -> bool:
         current_app.logger.warning(
             "Could not unlink obsolete showcase video %s.", target.name
         )
-    return False
+    return deleted_any

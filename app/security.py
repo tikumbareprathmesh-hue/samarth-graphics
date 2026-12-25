@@ -48,6 +48,17 @@ def register_security_headers(app: Flask) -> None:
             if request.endpoint == "main.index"
             else _CSP_POLICY
         )
+        from app.services.object_storage import object_storage_origin
+
+        s3_origin = object_storage_origin()
+        if s3_origin:
+            csp_policy = csp_policy.replace(
+                "img-src 'self' data: blob:;",
+                f"img-src 'self' data: blob: {s3_origin};",
+            ).replace(
+                "media-src 'self' blob:;",
+                f"media-src 'self' blob: {s3_origin};",
+            )
         response.headers.setdefault("Content-Security-Policy", csp_policy)
 
         if app.config.get("ENV_NAME") == "production" or request.is_secure:
