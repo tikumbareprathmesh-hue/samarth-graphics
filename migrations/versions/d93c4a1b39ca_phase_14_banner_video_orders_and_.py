@@ -117,8 +117,8 @@ def upgrade():
     sa.Column('file_size_bytes', sa.Integer(), nullable=False),
     sa.Column('sha256_checksum', sa.String(length=64), nullable=False),
     sa.Column('version_number', sa.Integer(), server_default=sa.text('1'), nullable=False),
-    sa.Column('is_active', sa.Boolean(), server_default=sa.text('1'), nullable=False),
-    sa.Column('is_deleted', sa.Boolean(), server_default=sa.text('0'), nullable=False),
+    sa.Column('is_active', sa.Boolean(), server_default=sa.true(), nullable=False),
+    sa.Column('is_deleted', sa.Boolean(), server_default=sa.false(), nullable=False),
     sa.Column('deleted_at', sa.DateTime(timezone=True), nullable=True),
     sa.Column('deletion_reason', sa.String(length=250), nullable=True),
     sa.Column('replaced_file_id', sa.Integer(), nullable=True),
@@ -151,7 +151,7 @@ def upgrade():
     sa.Column('order_id', sa.Integer(), nullable=False),
     sa.Column('admin_id', sa.Integer(), nullable=True),
     sa.Column('note_text', sa.Text(), nullable=False),
-    sa.Column('is_internal', sa.Boolean(), server_default=sa.text('1'), nullable=False),
+    sa.Column('is_internal', sa.Boolean(), server_default=sa.true(), nullable=False),
     sa.Column('created_at', sa.DateTime(timezone=True), nullable=False),
     sa.Column('updated_at', sa.DateTime(timezone=True), nullable=False),
     sa.ForeignKeyConstraint(['admin_id'], ['admins.id'], name=op.f('fk_creative_order_notes_admin_id_admins'), ondelete='SET NULL'),
@@ -170,7 +170,7 @@ def upgrade():
     sa.Column('payment_method', sa.String(length=40), nullable=False),
     sa.Column('transaction_reference', sa.String(length=120), nullable=True),
     sa.Column('receipt_number', sa.String(length=50), nullable=True),
-    sa.Column('is_verified', sa.Boolean(), server_default=sa.text('1'), nullable=False),
+    sa.Column('is_verified', sa.Boolean(), server_default=sa.true(), nullable=False),
     sa.Column('verified_by_admin_id', sa.Integer(), nullable=True),
     sa.Column('verified_at', sa.DateTime(timezone=True), nullable=True),
     sa.Column('paid_at', sa.DateTime(timezone=True), nullable=False),
@@ -201,7 +201,7 @@ def upgrade():
     sa.Column('changed_by_type', sa.String(length=20), server_default='admin', nullable=False),
     sa.Column('changed_by_admin_id', sa.Integer(), nullable=True),
     sa.Column('remarks', sa.String(length=500), nullable=True),
-    sa.Column('admin_override', sa.Boolean(), server_default=sa.text('0'), nullable=False),
+    sa.Column('admin_override', sa.Boolean(), server_default=sa.false(), nullable=False),
     sa.Column('override_reason', sa.String(length=400), nullable=True),
     sa.Column('created_at', sa.DateTime(timezone=True), nullable=False),
     sa.CheckConstraint("changed_by_type IN ('customer', 'admin', 'system')", name=op.f('ck_creative_order_status_history_valid_order_hist_actor')),
@@ -224,7 +224,7 @@ def upgrade():
     sa.Column('customer_id', sa.Integer(), nullable=False),
     sa.Column('created_by_admin_id', sa.Integer(), nullable=True),
     sa.Column('expires_at', sa.DateTime(timezone=True), nullable=True),
-    sa.Column('is_revoked', sa.Boolean(), server_default=sa.text('0'), nullable=False),
+    sa.Column('is_revoked', sa.Boolean(), server_default=sa.false(), nullable=False),
     sa.Column('revoked_at', sa.DateTime(timezone=True), nullable=True),
     sa.Column('revoked_by_admin_id', sa.Integer(), nullable=True),
     sa.Column('revoke_reason', sa.String(length=250), nullable=True),
@@ -346,7 +346,7 @@ def upgrade():
         batch_op.add_column(sa.Column('event_location', sa.String(length=160), nullable=True))
         batch_op.add_column(sa.Column('video_media_path', sa.String(length=500), nullable=True))
         batch_op.add_column(sa.Column('external_embed_url', sa.String(length=500), nullable=True))
-        batch_op.add_column(sa.Column('client_showcase_consent', sa.Boolean(), server_default=sa.text('0'), nullable=False))
+        batch_op.add_column(sa.Column('client_showcase_consent', sa.Boolean(), server_default=sa.false(), nullable=False))
         batch_op.create_index(batch_op.f('ix_portfolio_projects_portfolio_domain'), ['portfolio_domain'], unique=False)
         batch_op.create_check_constraint(
             op.f('ck_portfolio_projects_valid_portfolio_domain'),

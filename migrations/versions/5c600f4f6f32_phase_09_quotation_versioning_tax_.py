@@ -86,7 +86,7 @@ def upgrade():
 
     with op.batch_alter_table('quotations', schema=None) as batch_op:
         batch_op.add_column(sa.Column('root_quotation_id', sa.Integer(), nullable=True))
-        batch_op.add_column(sa.Column('is_latest', sa.Boolean(), server_default=sa.text('1'), nullable=False))
+        batch_op.add_column(sa.Column('is_latest', sa.Boolean(), server_default=sa.true(), nullable=False))
         batch_op.add_column(sa.Column('revised_by_admin_id', sa.Integer(), nullable=True))
         batch_op.add_column(sa.Column('revised_at', sa.DateTime(timezone=True), nullable=True))
         batch_op.add_column(sa.Column('subject', sa.String(length=220), nullable=True))
@@ -96,7 +96,7 @@ def upgrade():
         batch_op.add_column(sa.Column('customer_email_snapshot', sa.String(length=254), nullable=True))
         batch_op.add_column(sa.Column('customer_billing_address', sa.Text(), nullable=True))
         batch_op.add_column(sa.Column('customer_gstin', sa.String(length=20), nullable=True))
-        batch_op.add_column(sa.Column('tax_enabled', sa.Boolean(), server_default=sa.text('0'), nullable=False))
+        batch_op.add_column(sa.Column('tax_enabled', sa.Boolean(), server_default=sa.false(), nullable=False))
         batch_op.add_column(sa.Column('tax_name', sa.String(length=60), nullable=True))
         batch_op.add_column(sa.Column('tax_type', sa.String(length=40), nullable=True))
         batch_op.add_column(sa.Column('taxable_amount', sa.Numeric(precision=12, scale=2), server_default='0.00', nullable=False))

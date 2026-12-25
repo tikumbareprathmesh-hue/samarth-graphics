@@ -34,7 +34,7 @@ def upgrade():
     sa.Column('link_endpoint', sa.String(length=120), nullable=True),
     sa.Column('link_params_json', sa.Text(), nullable=True),
     sa.Column('dedupe_key', sa.String(length=180), nullable=True),
-    sa.Column('is_read', sa.Boolean(), server_default=sa.text('0'), nullable=False),
+    sa.Column('is_read', sa.Boolean(), server_default=sa.false(), nullable=False),
     sa.Column('read_at', sa.DateTime(timezone=True), nullable=True),
     sa.Column('created_at', sa.DateTime(timezone=True), nullable=False),
     sa.Column('updated_at', sa.DateTime(timezone=True), nullable=False),

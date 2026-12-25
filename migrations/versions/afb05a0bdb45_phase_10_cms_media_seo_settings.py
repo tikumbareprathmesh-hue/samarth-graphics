@@ -34,7 +34,7 @@ def upgrade():
     sa.Column('alt_text_mr', sa.String(length=255), nullable=True),
     sa.Column('caption_en', sa.String(length=400), nullable=True),
     sa.Column('caption_mr', sa.String(length=400), nullable=True),
-    sa.Column('is_decorative', sa.Boolean(), server_default=sa.text('0'), nullable=False),
+    sa.Column('is_decorative', sa.Boolean(), server_default=sa.false(), nullable=False),
     sa.Column('uploaded_by_admin_id', sa.Integer(), nullable=True),
     sa.Column('created_at', sa.DateTime(timezone=True), nullable=False),
     sa.Column('updated_at', sa.DateTime(timezone=True), nullable=False),
@@ -101,7 +101,7 @@ def upgrade():
 
     with op.batch_alter_table('website_content', schema=None) as batch_op:
         batch_op.add_column(sa.Column('publish_status', sa.String(length=20), server_default='published', nullable=False))
-        batch_op.add_column(sa.Column('has_draft_changes', sa.Boolean(), server_default=sa.text('0'), nullable=False))
+        batch_op.add_column(sa.Column('has_draft_changes', sa.Boolean(), server_default=sa.false(), nullable=False))
         batch_op.add_column(sa.Column('draft_payload_json', sa.Text(), nullable=True))
         batch_op.add_column(sa.Column('published_at', sa.DateTime(timezone=True), nullable=True))
         batch_op.add_column(sa.Column('published_by_admin_id', sa.Integer(), nullable=True))
