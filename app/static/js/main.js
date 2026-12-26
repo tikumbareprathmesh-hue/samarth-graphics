@@ -321,8 +321,11 @@ function initVideoEmbeds(videoManager) {
             const container = fileTrigger.closest('[data-video-src]');
             if (!container) return;
 
-            const videoSrc = container.getAttribute('data-video-src');
-            if (!videoSrc || !videoSrc.startsWith('/')) return;
+            const videoSrc = (container.getAttribute('data-video-src') || '').trim();
+            const isValidSrc =
+                (videoSrc.startsWith('/') && !videoSrc.startsWith('//')) ||
+                videoSrc.startsWith('https://');
+            if (!isValidSrc) return;
 
             const poster = container.getAttribute('data-video-poster');
             const title = container.getAttribute('data-video-title') || 'Video player';
@@ -340,9 +343,10 @@ function initVideoEmbeds(videoManager) {
             }
             const source = document.createElement('source');
             source.src = videoSrc;
-            if (videoSrc.endsWith('.mp4')) {
+            const cleanSrc = videoSrc.split(/[?#]/, 1)[0].toLowerCase();
+            if (cleanSrc.endsWith('.mp4')) {
                 source.type = 'video/mp4';
-            } else if (videoSrc.endsWith('.webm')) {
+            } else if (cleanSrc.endsWith('.webm')) {
                 source.type = 'video/webm';
             }
             video.appendChild(source);
