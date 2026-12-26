@@ -397,14 +397,7 @@ proj.cover_media.alt or proj.title, 'pos': 'center'}) %}
                                 {% if lead_video.external_embed_url %}
                                 <div class="video-lazy-box" data-video-embed-url="{{ lead_video.external_embed_url }}"
                                     data-video-title="{{ lead_video.title }}">
-                                    {% if lead_video.video_poster_url or lead_video.cover_media %}
-                                    <img class="video-lazy-box__thumb"
-                                        src="{{ lead_video.video_poster_url or lead_video.cover_media.url }}"
-                                        alt="{{ (lead_video.cover_media.alt if lead_video.cover_media else '') or lead_video.title }}"
-                                        loading="lazy" decoding="async">
-                                    {% else %}
                                     <div class="video-lazy-box__backdrop" aria-hidden="true"></div>
-                                    {% endif %}
                                     <button type="button" class="video-circle-play video-circle-play--lg"
                                         data-video-load
                                         aria-label="{{ t('videos.watch_video') }}: {{ lead_video.title }}">
@@ -416,18 +409,8 @@ proj.cover_media.alt or proj.title, 'pos': 'center'}) %}
                                 </div>
                                 {% elif lead_video.video_url %}
                                 <div class="video-lazy-box" data-video-src="{{ lead_video.video_url }}"
-                                    data-video-title="{{ lead_video.title }}" {% if lead_video.video_poster_url
-                                    %}data-video-poster="{{ lead_video.video_poster_url }}" {% elif
-                                    lead_video.cover_media %}data-video-poster="{{ lead_video.cover_media.url }}" {%
-                                    endif %}>
-                                    {% if lead_video.video_poster_url or lead_video.cover_media %}
-                                    <img class="video-lazy-box__thumb"
-                                        src="{{ lead_video.video_poster_url or lead_video.cover_media.url }}"
-                                        alt="{{ (lead_video.cover_media.alt if lead_video.cover_media else '') or lead_video.title }}"
-                                        loading="lazy" decoding="async">
-                                    {% else %}
+                                    data-video-title="{{ lead_video.title }}">
                                     <div class="video-lazy-box__backdrop" aria-hidden="true"></div>
-                                    {% endif %}
                                     <button type="button" class="video-circle-play video-circle-play--lg"
                                         data-video-file-load
                                         aria-label="{{ t('videos.watch_video') }}: {{ lead_video.title }}">
@@ -453,14 +436,7 @@ proj.cover_media.alt or proj.title, 'pos': 'center'}) %}
                                     {% if vproj.external_embed_url %}
                                     <div class="video-lazy-box" data-video-embed-url="{{ vproj.external_embed_url }}"
                                         data-video-title="{{ vproj.title }}">
-                                        {% if vproj.video_thumb_url or vproj.cover_media %}
-                                        <img class="video-lazy-box__thumb"
-                                            src="{{ vproj.video_thumb_url or vproj.cover_media.thumb_url or vproj.cover_media.url }}"
-                                            alt="{{ (vproj.cover_media.alt if vproj.cover_media else '') or vproj.title }}"
-                                            loading="lazy" decoding="async">
-                                        {% else %}
                                         <div class="video-lazy-box__backdrop" aria-hidden="true"></div>
-                                        {% endif %}
                                         <button type="button" class="video-circle-play" data-video-load
                                             aria-label="{{ t('videos.watch_video') }}: {{ vproj.title }}">
                                             <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor"
@@ -471,17 +447,8 @@ proj.cover_media.alt or proj.title, 'pos': 'center'}) %}
                                     </div>
                                     {% elif vproj.video_url %}
                                     <div class="video-lazy-box" data-video-src="{{ vproj.video_url }}"
-                                        data-video-title="{{ vproj.title }}" {% if vproj.video_poster_url
-                                        %}data-video-poster="{{ vproj.video_poster_url }}" {% elif vproj.cover_media
-                                        %}data-video-poster="{{ vproj.cover_media.url }}" {% endif %}>
-                                        {% if vproj.video_thumb_url or vproj.cover_media %}
-                                        <img class="video-lazy-box__thumb"
-                                            src="{{ vproj.video_thumb_url or vproj.cover_media.thumb_url or vproj.cover_media.url }}"
-                                            alt="{{ (vproj.cover_media.alt if vproj.cover_media else '') or vproj.title }}"
-                                            loading="lazy" decoding="async">
-                                        {% else %}
+                                        data-video-title="{{ vproj.title }}">
                                         <div class="video-lazy-box__backdrop" aria-hidden="true"></div>
-                                        {% endif %}
                                         <button type="button" class="video-circle-play" data-video-file-load
                                             aria-label="{{ t('videos.watch_video') }}: {{ vproj.title }}">
                                             <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor"

@@ -100,7 +100,7 @@
             {{ section_heading(title=('व्हिडिओ झलक' if current_lang == 'mr' else 'Video Showcase')) }}
             {% if project.video_url %}
             <div class="detail-video-frame" data-video-player-box>
-                <video controls preload="metadata" playsinline class="detail-video-player" {% if project.video_poster_url %}poster="{{ project.video_poster_url }}"{% elif project.cover_media %}poster="{{ project.cover_media.url }}"{% endif %} aria-label="{{ project.title }}">
+                <video controls preload="metadata" playsinline class="detail-video-player" aria-label="{{ project.title }}">
                     <source src="{{ project.video_url }}"{% if project.video_mime_type %} type="{{ project.video_mime_type }}"{% endif %}>
                 </video>
                 <span class="video-circle-play video-circle-play--lg video-circle-play--overlay" data-video-play-overlay aria-hidden="true">

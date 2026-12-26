@@ -468,7 +468,6 @@ hint=none) %}
            controls
            preload="metadata"
            playsinline
-           {% if poster_url %}poster="{{ poster_url }}"{% endif %}
            aria-label="{{ title }}">
         <source src="{{ video_url }}"{% if video_mime_type %} type="{{ video_mime_type }}"{% endif %}>
     </video>
@@ -478,11 +477,7 @@ hint=none) %}
     {{ video_fallback(unavailable_title, unavailable_body, is_hidden=true) }}
     {% elif external_embed_url %}
     <div class="video-embed-box" data-video-embed-url="{{ external_embed_url }}" data-video-title="{{ title }}">
-        {% if thumb_url or poster_url %}
-        <img class="video-card__thumb" src="{{ thumb_url or poster_url }}" alt="{{ title }}" loading="lazy" decoding="async">
-        {% else %}
         <div class="video-lazy-box__backdrop" aria-hidden="true"></div>
-        {% endif %}
         <button type="button" class="video-circle-play" data-video-load aria-label="{{ watch_label }}: {{ title }}">
             <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><polygon points="7 4 21 12 7 20 7 4"/></svg>
         </button>
