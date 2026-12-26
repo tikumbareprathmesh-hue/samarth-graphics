@@ -153,22 +153,24 @@
 }
 
 html:lang(mr) .home-hero__display {
-    font-family: 'Mukta', var(--font-sans-mr);
+    font-family: var(--font-home-heading-mr);
     width: max-content;
     max-width: 100%;
     align-self: center;
-    font-size: clamp(1.9rem, 5vw, 5.25rem);
-    font-weight: 700;
-    line-height: 1.04;
+    font-size: clamp(2.1rem, 4.6vw, 4.75rem);
+    font-weight: 800;
+    line-height: 1.12;
     letter-spacing: 0;
     color: #ffffff;
     text-shadow:
-        0 1px 2px rgba(0, 0, 0, 0.95),
-        0 0 8px rgba(0, 0, 0, 0.75),
-        0 0 18px rgba(0, 0, 0, 0.45);
+        0 2px 4px rgba(0, 0, 0, 0.52),
+        0 1px 2px rgba(0, 0, 0, 0.65),
+        0 4px 12px rgba(0, 0, 0, 0.28);
     font-kerning: normal;
+    font-variant-ligatures: normal;
+    font-feature-settings: "kern" 1, "liga" 1, "calt" 1;
     text-align: center;
-    padding: 0.12em 0.3em;
+    padding: 0.14em 0.3em;
 }
 
 html:lang(mr) .home-hero__display::before {
@@ -198,7 +200,8 @@ html:lang(en) .home-hero__display::before {
 
 @media (max-width: 48rem) {
     html:lang(mr) .home-hero__display {
-        font-size: clamp(1.55rem, 6.5vw, 2.8rem);
+        font-size: clamp(2.15rem, 8.8vw, 3.1rem);
+        line-height: 1.14;
     }
 
     html:lang(mr) .home-hero__display::before {
