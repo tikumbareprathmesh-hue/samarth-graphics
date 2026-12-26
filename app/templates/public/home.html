@@ -14,6 +14,7 @@
 {% set primary_phone = business_settings.contact_phone if business_settings and business_settings.contact_phone else
 '+91 8329298812' %}
 {% set visual_projects = portfolio_projects | selectattr('cover_media') | list %}
+{% set banner_visual_projects = visual_projects | rejectattr('portfolio_domain', 'equalto', 'bailgada_video') | rejectattr('is_video_post') | list %}
 
 {% set svc_ns = namespace(banner=[], video=[], banner_img=none, banner_alt='', video_img=none, video_alt='') %}
 {% for svc in services_to_show %}
@@ -47,7 +48,7 @@
 {% endfor %}
 
 {% set about_cards = namespace(items=[]) %}
-{% for proj in visual_projects[:3] %}
+{% for proj in banner_visual_projects[:3] %}
 {% set _ = about_cards.items.append({'url': proj.cover_media.thumb_url or proj.cover_media.url, 'alt':
 proj.cover_media.alt or proj.title, 'pos': 'center'}) %}
 {% endfor %}
@@ -260,8 +261,9 @@ proj.cover_media.alt or proj.title, 'pos': 'center'}) %}
                 <article class="service-banner" aria-labelledby="service-cat-video">
                     <div class="service-banner__media">
                         <img class="service-banner__img service-spread__img"
-                            src="{{ svc_ns.video_img if svc_ns.video_img else url_for('static', filename='images/bailgada.jpg') }}"
-                            alt="{{ svc_ns.video_alt or t('home.services_video_title') }}" loading="lazy">
+                            src="{{ hero_cms.media_url if hero_cms and hero_cms.media_url else url_for('static', filename='images/bail-hero.jpg') }}"
+                            alt="{{ hero_cms.media_alt if hero_cms and hero_cms.media_alt else t('home.services_video_title') }}"
+                            loading="lazy">
                         <div class="service-banner__scrim" aria-hidden="true"></div>
                     </div>
 

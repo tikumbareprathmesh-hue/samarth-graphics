@@ -9,23 +9,28 @@
 {% set owner_src = business_settings.owner_photo_url if business_settings and business_settings.owner_photo_url else (owner_cms.media_url if owner_cms and owner_cms.media_url else owner_static_photo_url) %}
 
 {% set visual_projects = (portfolio_projects or []) | selectattr('cover_media') | list %}
+{% set banner_visual_projects = visual_projects | rejectattr('portfolio_domain', 'equalto', 'bailgada_video') | rejectattr('is_video_post') | list %}
 {% set primary_wa_url = business_settings.whatsapp_url if business_settings and business_settings.whatsapp_url else none %}
 {% set primary_phone = business_settings.contact_phone if business_settings and business_settings.contact_phone else none %}
 
+{% set fallback_frame_1 = url_for('static', filename='images/bail-hero.jpg') %}
+{% set fallback_frame_2 = url_for('static', filename='images/bailgada.jpg') %}
+
 {% set collage_frames = namespace(items=[]) %}
 {% if intro_cms and intro_cms.media_url %}
-    {% set _ = collage_frames.items.append({'url': intro_cms.media_url, 'alt': intro_cms.media_alt or site_brand_name}) %}
+    {% set _ = collage_frames.items.append({'url': intro_cms.media_url, 'alt': intro_cms.media_alt or site_brand_name, 'fallback': fallback_frame_1}) %}
 {% endif %}
-{% for proj in visual_projects[:2] %}
+{% for proj in banner_visual_projects[:2] %}
     {% if collage_frames.items | length < 2 %}
-        {% set _ = collage_frames.items.append({'url': proj.cover_media.url, 'alt': proj.cover_media.alt or proj.title}) %}
+        {% set _fb = fallback_frame_1 if (collage_frames.items | length) == 0 else fallback_frame_2 %}
+        {% set _ = collage_frames.items.append({'url': proj.cover_media.thumb_url or proj.cover_media.url, 'alt': proj.cover_media.alt or proj.title, 'fallback': _fb}) %}
     {% endif %}
 {% endfor %}
 {% if collage_frames.items | length < 1 %}
-    {% set _ = collage_frames.items.append({'url': url_for('static', filename='images/bail-hero.jpg'), 'alt': t('home.hero_image_alt')}) %}
+    {% set _ = collage_frames.items.append({'url': fallback_frame_1, 'alt': t('home.hero_image_alt'), 'fallback': fallback_frame_1}) %}
 {% endif %}
 {% if collage_frames.items | length < 2 %}
-    {% set _ = collage_frames.items.append({'url': url_for('static', filename='images/bailgada.jpg'), 'alt': t('home.services_video_title')}) %}
+    {% set _ = collage_frames.items.append({'url': fallback_frame_2, 'alt': t('home.services_video_title'), 'fallback': fallback_frame_2}) %}
 {% endif %}
 
 {% set reserved_cms_keys = ('devotional', 'intro', 'owner', 'commitment') %}
@@ -131,7 +136,7 @@
                         <div class="about-intro-collage__cards">
                             {% for frame in collage_frames.items[:2] %}
                             <figure class="about-intro-collage__card about-intro-collage__card--{{ loop.index }}">
-                                <img src="{{ frame.url }}" alt="{{ frame.alt }}" loading="eager" decoding="async">
+                                <img src="{{ frame.url }}" alt="{{ frame.alt }}" loading="eager" decoding="async" data-fallback-src="{{ frame.fallback }}">
                             </figure>
                             {% endfor %}
                         </div>
@@ -148,7 +153,8 @@
                     </div>
                 </div>
             </div>
-        </section>
+        </div>
+    </section>
 
     {# SECTION 03 — OWNER PROFILE #}
     <section class="about-owner-section" aria-labelledby="about-owner-title">
@@ -354,8 +360,8 @@
                 </div>
 
                 <div class="about-portfolio__stage" data-reveal>
-                    {% if visual_projects %}
-                    {% set shown_projects = visual_projects[:4] %}
+                    {% if banner_visual_projects %}
+                    {% set shown_projects = banner_visual_projects[:4] %}
                     <div class="about-work-gallery about-work-gallery--n{{ shown_projects | length }}" data-portfolio-grid>
                         {% for project in shown_projects %}
                         <article class="about-work-tile about-work-tile--{{ loop.index }}" data-portfolio-card>

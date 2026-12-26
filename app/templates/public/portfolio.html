@@ -1,6 +1,6 @@
 {% extends "base.html" %}
 {% from "components/macros.html" import breadcrumbs, empty_state, lightbox_modal, pagination_bar, section_heading,
-video_player %}
+video_fallback %}
 
 {% block title %}{{ t('portfolio.page_title') }}{% endblock %}
 {% block meta_description %}{{ t('portfolio.meta_description') }}{% endblock %}
@@ -67,62 +67,89 @@ video_player %}
         <div class="portfolio-grid">
             {% for project in projects %}
             {% if project.video_url or project.external_embed_url or project.is_video_post %}
-            <article class="project-card">
-                {{ video_player(
-                video_url=project.video_url,
-                video_mime_type=project.video_mime_type,
-                external_embed_url=project.external_embed_url,
-                title=project.title,
-                poster_url=project.video_poster_url or (project.cover_media.url if project.cover_media else none),
-                thumb_url=project.video_thumb_url or (project.cover_media.thumb_url if project.cover_media else none),
-                watch_label=t('videos.watch_video'),
-                unavailable_title=t('videos.unavailable_title'),
-                unavailable_body=t('videos.unavailable_body'),
-                extra_player_class='project-card__img'
-                ) }}
-                <div class="project-card__body">
-                    <div class="service-item__meta">
-                        <span class="tag-badge">{{ project.category_name }}</span>
-                        {% if project.dimensions_label %}
-                        <span class="tag-badge">{{ project.dimensions_label }}</span>
-                        {% endif %}
-                        <span class="tag-badge tag-badge--gold">Video</span>
-                        {% if project.is_featured %}
-                        <span class="tag-badge tag-badge--gold">{{ t('portfolio.featured_badge') }}</span>
-                        {% endif %}
+            {% set video_poster = project.video_poster_url or (project.cover_media.url if project.cover_media else none) %}
+            {% set video_thumb = project.video_thumb_url or (project.cover_media.thumb_url if project.cover_media else none) %}
+            <article class="work-video-card" data-video-player-box>
+                {% if project.video_url %}
+                <video class="work-video-player"
+                       controls
+                       preload="metadata"
+                       playsinline
+                       webkit-playsinline
+                       {% if video_poster %}poster="{{ video_poster }}"{% endif %}
+                       aria-label="{{ project.title }}">
+                    <source src="{{ project.video_url }}"{% if project.video_mime_type %} type="{{ project.video_mime_type }}"{% endif %}>
+                </video>
+                <button type="button"
+                        class="work-video-play"
+                        data-work-video-toggle
+                        aria-label="{{ t('videos.watch_video') }}: {{ project.title }}">
+                    <svg class="work-video-play__icon work-video-play__icon--play" width="22" height="22" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+                        <polygon points="7 4 21 12 7 20 7 4"></polygon>
+                    </svg>
+                    <svg class="work-video-play__icon work-video-play__icon--pause" width="20" height="20" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+                        <rect x="6" y="4" width="4" height="16" rx="1"></rect>
+                        <rect x="14" y="4" width="4" height="16" rx="1"></rect>
+                    </svg>
+                </button>
+                <div class="work-video-controls" aria-hidden="true"></div>
+                {{ video_fallback(t('videos.unavailable_title'), t('videos.unavailable_body'), is_hidden=true) }}
+                {% elif project.external_embed_url %}
+                <div class="work-video-embed" data-video-embed-url="{{ project.external_embed_url }}" data-video-title="{{ project.title }}">
+                    {% if video_thumb or video_poster %}
+                    <img class="work-video-player" src="{{ video_thumb or video_poster }}" alt="{{ project.title }}" loading="lazy">
+                    {% else %}
+                    <div class="video-lazy-box__backdrop" aria-hidden="true"></div>
+                    {% endif %}
+                    <button type="button"
+                            class="work-video-play"
+                            data-video-load
+                            aria-label="{{ t('videos.watch_video') }}: {{ project.title }}">
+                        <svg class="work-video-play__icon work-video-play__icon--play" width="22" height="22" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+                            <polygon points="7 4 21 12 7 20 7 4"></polygon>
+                        </svg>
+                    </button>
+                </div>
+                {% else %}
+                {{ video_fallback(t('videos.unavailable_title'), t('videos.unavailable_body'), is_hidden=false) }}
+                {% endif %}
+
+                <button type="button" class="work-video-like" data-post-like
+                    data-state-url="{{ url_for('portfolio.like_state', project_id=project.id) }}"
+                    data-like-url="{{ url_for('portfolio.update_like', project_id=project.id) }}"
+                    data-csrf-token="{{ csrf_token() }}" aria-pressed="false"
+                    aria-label="{{ 'पोस्ट आवडली' if current_lang == 'mr' else 'Like this post' }}">
+                    <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2"
+                        stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                        <path
+                            d="M20.8 4.6a5.5 5.5 0 0 0-7.8 0L12 5.7l-1.1-1.1a5.5 5.5 0 0 0-7.8 7.8l1.1 1.1L12 21l7.8-7.5 1.1-1.1a5.5 5.5 0 0 0-.1-7.8z">
+                        </path>
+                    </svg>
+                    <span data-like-count>{{ project.likes_count }}</span>
+                </button>
+
+                <div class="work-video-overlay">
+                    <div class="work-video-info">
+                        <span class="work-video-category">{{ project.category_name }}</span>
+                        <h2 class="work-video-title">
+                            <a href="{{ url_for('portfolio.detail', lang_code=current_lang, slug=project.slug) }}">{{
+                                project.title }}</a>
+                        </h2>
                     </div>
-                    <h2 class="project-card__title">
-                        <a href="{{ url_for('portfolio.detail', lang_code=current_lang, slug=project.slug) }}">{{
-                            project.title }}</a>
-                    </h2>
-                    <p class="service-item__desc">{{ project.short_description | truncate(140) }}</p>
-                    <div class="service-item__footer">
-                        <a href="{{ url_for('portfolio.detail', lang_code=current_lang, slug=project.slug) }}"
-                            class="btn btn--outline btn--sm">
-                            {{ t('actions.view_details') }}
-                        </a>
-                        <button type="button" class="post-like-button" data-post-like
-                            data-state-url="{{ url_for('portfolio.like_state', project_id=project.id) }}"
-                            data-like-url="{{ url_for('portfolio.update_like', project_id=project.id) }}"
-                            data-csrf-token="{{ csrf_token() }}" aria-pressed="false"
-                            aria-label="{{ 'आवडले' if current_lang == 'mr' else 'Like this post' }}">
-                            <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor"
-                                stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                                <path
-                                    d="M20.8 4.6a5.5 5.5 0 0 0-7.8 0L12 5.7l-1.1-1.1a5.5 5.5 0 0 0-7.8 7.8l1.1 1.1L12 21l7.8-7.5 1.1-1.1a5.5 5.5 0 0 0-.1-7.8z">
-                                </path>
-                            </svg>
-                            <span data-like-count>{{ project.likes_count }}</span>
-                            <span data-like-label>{{ 'आवडले' if current_lang == 'mr' else 'Like' }}</span>
-                        </button>
-                    </div>
+                    <a href="{{ url_for('portfolio.detail', lang_code=current_lang, slug=project.slug) }}"
+                        class="work-video-details">
+                        <span>{{ t('actions.view_details') }}</span>
+                        <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor"
+                            stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                            <polyline points="9 18 15 12 9 6"></polyline>
+                        </svg>
+                    </a>
                 </div>
             </article>
             {% else %}
             <article class="work-banner-card">
                 {% if project.cover_media %}
-                <img class="work-banner-backdrop"
-                    src="{{ project.cover_media.thumb_url or project.cover_media.url }}"
+                <img class="work-banner-backdrop" src="{{ project.cover_media.thumb_url or project.cover_media.url }}"
                     alt="" aria-hidden="true" loading="lazy">
                 <button type="button" class="work-banner-trigger" data-lightbox-trigger
                     data-full-src="{{ project.cover_media.url }}"

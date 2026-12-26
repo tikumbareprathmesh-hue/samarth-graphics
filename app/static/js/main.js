@@ -273,15 +273,41 @@ function initVideoEmbeds(videoManager) {
         if (caption) {
             caption.hidden = true;
         }
+        const workVideoCard = container.closest('.work-video-card');
+        if (workVideoCard) {
+            workVideoCard.classList.add('is-embed-active');
+        }
     };
 
     document.addEventListener('click', (event) => {
+        const workToggle = event.target.closest('[data-work-video-toggle]');
+        if (workToggle) {
+            event.preventDefault();
+            event.stopPropagation();
+            const card = workToggle.closest('.work-video-card');
+            const video = card && card.querySelector('video.work-video-player');
+            if (!video) return;
+
+            if (video.paused || video.ended) {
+                if (videoManager) {
+                    videoManager.pauseAllExcept(video);
+                }
+                const playPromise = video.play();
+                if (playPromise && typeof playPromise.catch === 'function') {
+                    playPromise.catch(() => {});
+                }
+            } else {
+                video.pause();
+            }
+            return;
+        }
+
         let embedTrigger = event.target.closest('[data-video-load]');
         let fileTrigger = event.target.closest('[data-video-file-load]');
 
         // Allow mobile & desktop visitors to tap anywhere on a lazy-load video thumbnail box to start playback.
         if (!embedTrigger && !fileTrigger && !event.target.closest('a, button, video, iframe')) {
-            const lazyBox = event.target.closest('.video-lazy-box, .video-embed-box');
+            const lazyBox = event.target.closest('.video-lazy-box, .video-embed-box, .work-video-embed');
             if (lazyBox) {
                 embedTrigger = lazyBox.querySelector('[data-video-load]');
                 fileTrigger = lazyBox.querySelector('[data-video-file-load]');
@@ -432,7 +458,8 @@ function initPostLikes() {
                 );
             });
 
-        button.addEventListener("click", async () => {
+        button.addEventListener("click", async (event) => {
+            event.stopPropagation();
             if (button.disabled) return;
             button.disabled = true;
             await stateReady;
@@ -1038,8 +1065,25 @@ function initPortfolioCarousel() {
     });
 }
 
+function initImageFallbacks() {
+    document.querySelectorAll('img[data-fallback-src]').forEach((img) => {
+        const applyFallback = () => {
+            const fallback = img.getAttribute('data-fallback-src');
+            if (!fallback) return;
+            img.removeAttribute('data-fallback-src');
+            img.src = fallback;
+        };
+        if (img.complete && img.naturalWidth === 0) {
+            applyFallback();
+        } else {
+            img.addEventListener('error', applyFallback, { once: true });
+        }
+    });
+}
+
 document.addEventListener('DOMContentLoaded', () => {
     const videoManager = initVideoPlaybackManager();
+    initImageFallbacks();
     initMobileDrawer();
     initDismissibleAlerts();
     initPublicSubmitGuard();
