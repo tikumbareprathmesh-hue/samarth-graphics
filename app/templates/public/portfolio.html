@@ -66,8 +66,8 @@ video_player %}
         {% if projects %}
         <div class="portfolio-grid">
             {% for project in projects %}
+            {% if project.video_url or project.external_embed_url or project.is_video_post %}
             <article class="project-card">
-                {% if project.video_url or project.external_embed_url or project.is_video_post %}
                 {{ video_player(
                 video_url=project.video_url,
                 video_mime_type=project.video_mime_type,
@@ -80,32 +80,13 @@ video_player %}
                 unavailable_body=t('videos.unavailable_body'),
                 extra_player_class='project-card__img'
                 ) }}
-                {% elif project.cover_media %}
-                <div class="project-card__media">
-                    <button type="button" class="project-card__preview-trigger" data-lightbox-trigger
-                        data-full-src="{{ project.cover_media.url }}"
-                        data-alt="{{ project.cover_media.alt or project.title }}"
-                        aria-label="{{ t('actions.preview_image') }}: {{ project.title }}">
-                        <img class="project-card__img"
-                            src="{{ project.cover_media.thumb_url or project.cover_media.url }}"
-                            alt="{{ project.cover_media.alt or project.title }}" {% if project.cover_media.width
-                            %}width="{{ project.cover_media.width }}" {% endif %} {% if project.cover_media.height
-                            %}height="{{ project.cover_media.height }}" {% endif %} loading="lazy">
-                        <span class="project-card__zoom-hint">{{ t('actions.preview_image') }}</span>
-                    </button>
-                </div>
-                {% else %}
-                <div class="project-card__placeholder">{{ t('portfolio.no_image_label') }}</div>
-                {% endif %}
                 <div class="project-card__body">
                     <div class="service-item__meta">
                         <span class="tag-badge">{{ project.category_name }}</span>
                         {% if project.dimensions_label %}
                         <span class="tag-badge">{{ project.dimensions_label }}</span>
                         {% endif %}
-                        {% if project.video_url or project.external_embed_url or project.is_video_post %}
                         <span class="tag-badge tag-badge--gold">Video</span>
-                        {% endif %}
                         {% if project.is_featured %}
                         <span class="tag-badge tag-badge--gold">{{ t('portfolio.featured_badge') }}</span>
                         {% endif %}
@@ -137,6 +118,58 @@ video_player %}
                     </div>
                 </div>
             </article>
+            {% else %}
+            <article class="work-banner-card">
+                {% if project.cover_media %}
+                <img class="work-banner-backdrop"
+                    src="{{ project.cover_media.thumb_url or project.cover_media.url }}"
+                    alt="" aria-hidden="true" loading="lazy">
+                <button type="button" class="work-banner-trigger" data-lightbox-trigger
+                    data-full-src="{{ project.cover_media.url }}"
+                    data-alt="{{ project.cover_media.alt or project.title }}"
+                    aria-label="{{ t('actions.preview_image') }}: {{ project.title }}">
+                    <img class="work-banner-image" src="{{ project.cover_media.thumb_url or project.cover_media.url }}"
+                        alt="{{ project.cover_media.alt or project.title }}" {% if project.cover_media.width
+                        %}width="{{ project.cover_media.width }}" {% endif %} {% if project.cover_media.height
+                        %}height="{{ project.cover_media.height }}" {% endif %} loading="lazy">
+                </button>
+                {% else %}
+                <div class="work-banner-placeholder">{{ t('portfolio.no_image_label') }}</div>
+                {% endif %}
+
+                <button type="button" class="work-banner-like" data-post-like
+                    data-state-url="{{ url_for('portfolio.like_state', project_id=project.id) }}"
+                    data-like-url="{{ url_for('portfolio.update_like', project_id=project.id) }}"
+                    data-csrf-token="{{ csrf_token() }}" aria-pressed="false"
+                    aria-label="{{ 'पोस्ट आवडली' if current_lang == 'mr' else 'Like this post' }}">
+                    <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2"
+                        stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                        <path
+                            d="M20.8 4.6a5.5 5.5 0 0 0-7.8 0L12 5.7l-1.1-1.1a5.5 5.5 0 0 0-7.8 7.8l1.1 1.1L12 21l7.8-7.5 1.1-1.1a5.5 5.5 0 0 0-.1-7.8z">
+                        </path>
+                    </svg>
+                    <span data-like-count>{{ project.likes_count }}</span>
+                </button>
+
+                <div class="work-banner-overlay">
+                    <div class="work-banner-info">
+                        <span class="work-banner-category">{{ project.category_name }}</span>
+                        <h2 class="work-banner-title">
+                            <a href="{{ url_for('portfolio.detail', lang_code=current_lang, slug=project.slug) }}">{{
+                                project.title }}</a>
+                        </h2>
+                    </div>
+                    <a href="{{ url_for('portfolio.detail', lang_code=current_lang, slug=project.slug) }}"
+                        class="work-banner-details">
+                        <span>{{ t('actions.view_details') }}</span>
+                        <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor"
+                            stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                            <polyline points="9 18 15 12 9 6"></polyline>
+                        </svg>
+                    </a>
+                </div>
+            </article>
+            {% endif %}
             {% endfor %}
         </div>
 
