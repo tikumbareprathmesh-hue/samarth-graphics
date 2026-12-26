@@ -67,27 +67,21 @@ video_fallback %}
         <div class="portfolio-grid">
             {% for project in projects %}
             {% if project.video_url or project.external_embed_url or project.is_video_post %}
-            {% set video_poster = project.video_poster_url or (project.cover_media.url if project.cover_media else none) %}
-            {% set video_thumb = project.video_thumb_url or (project.cover_media.thumb_url if project.cover_media else none) %}
             <article class="work-video-card" data-video-player-box>
                 {% if project.video_url %}
-                <video class="work-video-player"
-                       controls
-                       preload="metadata"
-                       playsinline
-                       webkit-playsinline
-                       {% if video_poster %}poster="{{ video_poster }}"{% endif %}
-                       aria-label="{{ project.title }}">
-                    <source src="{{ project.video_url }}"{% if project.video_mime_type %} type="{{ project.video_mime_type }}"{% endif %}>
+                <video class="work-video-player" controls preload="metadata" playsinline webkit-playsinline
+                    aria-label="{{ project.title }}">
+                    <source src="{{ project.video_url }}" {% if project.video_mime_type %}
+                        type="{{ project.video_mime_type }}" {% endif %}>
                 </video>
-                <button type="button"
-                        class="work-video-play"
-                        data-work-video-toggle
-                        aria-label="{{ t('videos.watch_video') }}: {{ project.title }}">
-                    <svg class="work-video-play__icon work-video-play__icon--play" width="22" height="22" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+                <button type="button" class="work-video-play" data-work-video-toggle
+                    aria-label="{{ t('videos.watch_video') }}: {{ project.title }}">
+                    <svg class="work-video-play__icon work-video-play__icon--play" width="22" height="22"
+                        viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
                         <polygon points="7 4 21 12 7 20 7 4"></polygon>
                     </svg>
-                    <svg class="work-video-play__icon work-video-play__icon--pause" width="20" height="20" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+                    <svg class="work-video-play__icon work-video-play__icon--pause" width="20" height="20"
+                        viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
                         <rect x="6" y="4" width="4" height="16" rx="1"></rect>
                         <rect x="14" y="4" width="4" height="16" rx="1"></rect>
                     </svg>
@@ -95,17 +89,13 @@ video_fallback %}
                 <div class="work-video-controls" aria-hidden="true"></div>
                 {{ video_fallback(t('videos.unavailable_title'), t('videos.unavailable_body'), is_hidden=true) }}
                 {% elif project.external_embed_url %}
-                <div class="work-video-embed" data-video-embed-url="{{ project.external_embed_url }}" data-video-title="{{ project.title }}">
-                    {% if video_thumb or video_poster %}
-                    <img class="work-video-player" src="{{ video_thumb or video_poster }}" alt="{{ project.title }}" loading="lazy">
-                    {% else %}
+                <div class="work-video-embed" data-video-embed-url="{{ project.external_embed_url }}"
+                    data-video-title="{{ project.title }}">
                     <div class="video-lazy-box__backdrop" aria-hidden="true"></div>
-                    {% endif %}
-                    <button type="button"
-                            class="work-video-play"
-                            data-video-load
-                            aria-label="{{ t('videos.watch_video') }}: {{ project.title }}">
-                        <svg class="work-video-play__icon work-video-play__icon--play" width="22" height="22" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+                    <button type="button" class="work-video-play" data-video-load
+                        aria-label="{{ t('videos.watch_video') }}: {{ project.title }}">
+                        <svg class="work-video-play__icon work-video-play__icon--play" width="22" height="22"
+                            viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
                             <polygon points="7 4 21 12 7 20 7 4"></polygon>
                         </svg>
                     </button>

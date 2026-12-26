@@ -307,11 +307,6 @@ def _present_project(
     video_unavailable = bool(
         is_video_post and not video_url and not project.external_embed_url
     )
-    fallback_poster_url = (
-        resolve_public_media_url("static/images/bailgada.jpg")
-        if is_video_post and cover is None
-        else None
-    )
     return {
         "id": project.id,
         "slug": project.slug,
@@ -337,12 +332,8 @@ def _present_project(
         "external_embed_url": project.external_embed_url,
         "is_video_post": is_video_post,
         "video_unavailable": video_unavailable,
-        "video_poster_url": (
-            cover["url"] if (is_video_post and cover) else fallback_poster_url
-        ),
-        "video_thumb_url": (
-            cover["thumb_url"] if (is_video_post and cover) else fallback_poster_url
-        ),
+        "video_poster_url": None,
+        "video_thumb_url": None,
         "client_showcase_consent": bool(project.client_showcase_consent),
         "completion_date": project.completion_date,
         "is_featured": project.is_featured,
